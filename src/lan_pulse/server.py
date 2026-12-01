@@ -143,9 +143,14 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
                         raise ValueError("Sender identity does not match this connection")
                     if str(message.conversation_id) != hub.conversation_id:
                         raise ValueError("Message belongs to a different conversation")
+                    if len(message.content.encode("utf-8")) > 8 * 1024:
+                        raise ValueError("Message content exceeds the 8 KiB UTF-8 limit")
                     await hub.publish_message(peer, message.model_dump(mode="json"))
                 elif envelope.type == "history_import":
                     history = HistoryImportPayload.model_validate(envelope.payload)
+                    if any(len(message.content.encode("utf-8")) > 8 * 1024
+                           for message in history.messages):
+                        raise ValueError("Imported message exceeds the 8 KiB UTF-8 limit")
                     await hub.import_history(
                         [message.model_dump(mode="json") for message in history.messages]
                     )
