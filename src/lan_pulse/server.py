@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+from uuid import uuid4
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
@@ -19,6 +20,11 @@ MAX_FRAME_BYTES = 20 * 1024
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    hub.peers.clear()
+    hub.messages.clear()
+    hub.message_ids.clear()
+    hub.sequence = 0
+    hub.conversation_id = str(uuid4())
     yield
     hub.peers.clear()
     hub.messages.clear()
@@ -93,6 +99,8 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
                     if (message.device_id != peer.device_id or
                             message.participant_id != peer.participant_id):
                         raise ValueError("Sender identity does not match this connection")
+                    if str(message.conversation_id) != hub.conversation_id:
+                        raise ValueError("Message belongs to a different conversation")
                     await hub.publish_message(peer, message.model_dump(mode="json"))
                 else:
                     raise ValueError("Unsupported client event")
