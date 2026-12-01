@@ -1,0 +1,55 @@
+from fastapi.testclient import TestClient
+
+from lan_pulse.server import app, hub
+
+
+def test_health_endpoint():
+    with TestClient(app) as client:
+        response = client.get("/health")
+        assert response.status_code == 200
+        assert response.json()["status"] == "ok"
+
+
+def test_websocket_handshake_and_message_broadcast():
+    with TestClient(app) as client:
+        with client.websocket_connect("/ws") as websocket:
+            websocket.send_json({
+                "v": 1, "type": "hello",
+                "payload": {"device_id": "dev_testdevice1", "participant_id": "agent-test",
+                            "display_name": "Test Agent", "client_kind": "agent"},
+            })
+            assert websocket.receive_json()["type"] == "welcome"
+            assert websocket.receive_json()["type"] == "presence_snapshot"
+            websocket.send_json({
+                "v": 1, "type": "message",
+                "payload": {"message_id": "c7d8f1c0-83d4-4ef4-bb3b-9f5a4cb1f311",
+                            "participant_id": "agent-test", "device_id": "dev_testdevice1",
+                            "sent_at": "2026-12-01T12:00:00Z",
+                            "content": "hello LAN Pulse", "content_type": "text"},
+            })
+            event = websocket.receive_json()
+            assert event["type"] == "message"
+            assert event["payload"]["content"] == "hello LAN Pulse"
+            assert event["payload"]["sequence"] == 1
+
+
+def test_sender_cannot_claim_another_device():
+    with TestClient(app) as client:
+        with client.websocket_connect("/ws") as websocket:
+            websocket.send_json({
+                "v": 1, "type": "hello",
+                "payload": {"device_id": "dev_testdevice1", "participant_id": "agent-test",
+                            "display_name": "Test Agent", "client_kind": "agent"},
+            })
+            websocket.receive_json()
+            websocket.receive_json()
+            websocket.send_json({
+                "v": 1, "type": "message",
+                "payload": {"message_id": "c7d8f1c0-83d4-4ef4-bb3b-9f5a4cb1f312",
+                            "participant_id": "agent-test", "device_id": "dev_otherdevice",
+                            "sent_at": "2026-12-01T12:00:00Z",
+                            "content": "spoof", "content_type": "text"},
+            })
+            event = websocket.receive_json()
+            assert event["type"] == "error"
+            assert event["payload"]["code"] == "invalid_event"
