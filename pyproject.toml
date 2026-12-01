@@ -26,6 +26,9 @@ lan-pulse-mcp = "lan_pulse.mcp_bridge:main"
 [tool.hatch.build.targets.wheel]
 packages = ["src/lan_pulse"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"src/lan_pulse/static/index.html" = "lan_pulse/static/index.html"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
