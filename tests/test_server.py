@@ -1,5 +1,8 @@
+import json
+
 from fastapi.testclient import TestClient
 
+from lan_pulse.hub import Hub
 from lan_pulse.server import app
 
 
@@ -137,3 +140,17 @@ def test_single_conversation_id_survives_server_restart():
             second_conversation_id, history = handshake(second_socket)
             assert second_conversation_id == first_conversation_id
             assert history["payload"]["messages"] == []
+
+
+
+def test_history_batches_stay_within_utf8_frame_budget():
+    events = [
+        {"v": 1, "type": "message",
+         "payload": {"message_id": str(index), "content": "🙂" * 2000}}
+        for index in range(3)
+    ]
+    batches = Hub._split_history_batches(events)
+    assert len(batches) > 1
+    for batch in batches:
+        frame = {"v": 1, "type": "history_batch", "payload": {"messages": batch}}
+        assert len(json.dumps(frame, ensure_ascii=False).encode("utf-8")) <= 12 * 1024
