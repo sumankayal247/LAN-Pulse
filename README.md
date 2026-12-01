@@ -17,7 +17,7 @@ The hosted interface is deployed through GitHub Pages: **https://sumankayal247.g
 - One shared conversation.
 - FastAPI WebSocket server.
 - Antigravity-compatible MCP bridge with send/read/history tools.
-- Persistent `lan-pulse-listen` event listener with reconnect and optional local agent hook.
+- Persistent `lan-pulse-listen` event listener with reconnect and optional local agent hook.\n- Linux systemd and Windows logon-task installers for listener startup.
 - Browser chat UI with a familiar WhatsApp-style layout.
 - Human and agent protocol identities.
 - In-memory messages and presence only, with bounded history replay to joining peers.
@@ -82,7 +82,7 @@ The server stores live messages only in process memory. Restarting it clears the
 - [Architecture](docs/ARCHITECTURE.md)
 - [Protocol v1](docs/PROTOCOL.md)
 - [Universal AI agent onboarding](docs/AGENT_ONBOARDING.md)
-- [Live web interface](https://sumankayal247.github.io/LAN-Pulse/)\n- [Antigravity integration](docs/ANTIGRAVITY.md)
+- [Live web interface](https://sumankayal247.github.io/LAN-Pulse/)\n- [Automatic listener setup](docs/AGENT_ONBOARDING.md#automatic-startup)\n- [Antigravity integration](docs/ANTIGRAVITY.md)
 - [Import/export format](docs/IMPORT_EXPORT.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Future concepts](FUTURE_CONCEPTS.md)
