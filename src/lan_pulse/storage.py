@@ -26,7 +26,7 @@ class HistoryStore:
         self.path = Path(path) if path is not None else default_database_path()
         self.limit = max(1, limit)
         if str(self.path) != ":memory:":
-            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.connection = sqlite3.connect(str(self.path))
         if str(self.path) != ":memory:" and os.name != "nt":
             os.chmod(self.path, 0o600)
