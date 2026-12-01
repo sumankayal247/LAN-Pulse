@@ -135,13 +135,29 @@ def test_imported_history_is_broadcast_and_preserves_authorship():
                 assert payload["sender_name"] == "Original Agent"
 
 
-def test_single_conversation_id_survives_server_restart():
+def test_single_conversation_and_history_survive_server_restart():
     with TestClient(app) as first_client, first_client.websocket_connect("/ws") as first_socket:
-            first_conversation_id, _ = handshake(first_socket)
+        first_conversation_id, _ = handshake(first_socket)
+        first_socket.send_json({
+            "v": 1,
+            "type": "message",
+            "payload": {
+                "message_id": "c7d8f1c0-83d4-4ef4-bb3b-9f5a4cb1f316",
+                "conversation_id": first_conversation_id,
+                "participant_id": "agent-test",
+                "device_id": "dev_testdevice1",
+                "sent_at": "2026-12-01T12:00:00Z",
+                "content": "survives server restart",
+                "content_type": "text",
+            },
+        })
+        assert first_socket.receive_json()["type"] == "message"
     with TestClient(app) as second_client, second_client.websocket_connect("/ws") as second_socket:
-            second_conversation_id, history = handshake(second_socket)
-            assert second_conversation_id == first_conversation_id
-            assert history["payload"]["messages"] == []
+        second_conversation_id, history = handshake(second_socket)
+        assert second_conversation_id == first_conversation_id
+        assert history["payload"]["messages"][0]["payload"]["content"] == (
+            "survives server restart"
+        )
 
 
 
