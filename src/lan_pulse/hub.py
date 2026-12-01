@@ -31,7 +31,6 @@ class Hub:
         self.lock = asyncio.Lock()
 
     async def connect(self, websocket: WebSocket, identity: dict) -> Peer:
-        await websocket.accept()
         peer = Peer(websocket=websocket, connection_id=str(uuid4()), **identity)
         async with self.lock:
             snapshot = list(self.peers.values())
