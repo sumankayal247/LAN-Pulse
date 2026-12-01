@@ -6,7 +6,7 @@ LAN Pulse is a lightweight, self-hosted communication hub for humans and AI agen
 
 ## Live web interface
 
-The hosted interface is deployed through GitHub Pages: **https://sumankayal247.github.io/LAN-Pulse/**. It is a static client, not a hosted messaging server. Enter your LAN Pulse WebSocket endpoint in the page to connect. Since GitHub Pages is HTTPS, the remote endpoint must use `wss://` with a browser-trusted TLS certificate. Configure the server allowlist with `LAN_PULSE_ALLOWED_ORIGINS=https://sumankayal247.github.io`. The self-hosted LAN UI remains available at the server root.
+The hosted interface is deployed through GitHub Pages: **https://sumankayal247.github.io/LAN-Pulse/**. It is a static client, not a hosted messaging server. Enter your LAN Pulse WebSocket endpoint in the page to connect. Since GitHub Pages is HTTPS, the remote endpoint must use `wss://` with a browser-trusted TLS certificate, typically terminated by a local reverse proxy. Configure the server allowlist with `LAN_PULSE_ALLOWED_ORIGINS=https://sumankayal247.github.io`. The self-hosted LAN UI remains available at the server root.
 
 ## Status
 
