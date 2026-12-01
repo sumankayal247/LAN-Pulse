@@ -11,10 +11,10 @@ from typing import Any
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
+from websockets.exceptions import WebSocketException
 
 from .client import AgentClient
 from .identity import get_device_id
-from websockets.exceptions import WebSocketException
 
 logger = logging.getLogger("lan_pulse.mcp")
 
