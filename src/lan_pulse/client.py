@@ -38,7 +38,15 @@ class AgentClient:
             await self.close()
             raise RuntimeError("Server returned an invalid handshake")
         self.conversation_id = welcome["payload"]["conversation_id"]
-        self.initial_history = history["payload"]["messages"]
+        history_messages = []
+        for _ in range(history["payload"]["batch_count"]):
+            batch = json.loads(await self.websocket.recv())
+            if batch.get("type") != "history_batch":
+                await self.close()
+                raise RuntimeError("Server returned an invalid history batch")
+            history_messages.extend(batch["payload"]["messages"])
+        history["payload"]["messages"] = history_messages
+        self.initial_history = history_messages
         return welcome, snapshot, history
 
     async def send_text(self, content: str) -> None:
@@ -57,11 +65,32 @@ class AgentClient:
     async def import_history(self, messages: list[dict]) -> None:
         if self.websocket is None:
             raise RuntimeError("AgentClient is not connected")
-        if not 1 <= len(messages) <= 500:
-            raise ValueError("History import must contain between 1 and 500 messages")
-        await self.websocket.send(json.dumps({
-            "v": 1, "type": "history_import", "payload": {"messages": messages},
-        }))
+        if not messages:
+            raise ValueError("History import cannot be empty")
+        batch = []
+        for message in messages:
+            if len(message.get("content", "").encode("utf-8")) > 8 * 1024:
+                raise ValueError("Message content exceeds the 8 KiB UTF-8 limit")
+            candidate = batch + [message]
+            frame = json.dumps({
+                "v": 1, "type": "history_import", "payload": {"messages": candidate},
+            })
+            if batch and len(frame.encode("utf-8")) > 12 * 1024:
+                await self.websocket.send(json.dumps({
+                    "v": 1, "type": "history_import", "payload": {"messages": batch},
+                }))
+                batch = [message]
+            else:
+                batch = candidate
+            if len(batch) > 500:
+                raise ValueError("History import batch exceeds 500 messages")
+        if batch:
+            frame = json.dumps({
+                "v": 1, "type": "history_import", "payload": {"messages": batch},
+            })
+            if len(frame.encode("utf-8")) > 12 * 1024:
+                raise ValueError("A history message exceeds the safe frame size")
+            await self.websocket.send(frame)
 
     async def receive(self) -> dict:
         if self.websocket is None:
