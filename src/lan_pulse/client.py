@@ -18,6 +18,7 @@ class AgentClient:
         self.max_size = max_size
         self.websocket = None
         self.conversation_id: str | None = None
+        self.pending_events: list[dict] = []
 
     async def connect(self):
         self.websocket = await connect(self.url, max_size=self.max_size)
@@ -31,20 +32,26 @@ class AgentClient:
         # Consume the connection acknowledgement and initial presence snapshot.
         welcome = json.loads(await self.websocket.recv())
         snapshot = json.loads(await self.websocket.recv())
-        history = json.loads(await self.websocket.recv())
-        if (welcome.get("type") != "welcome" or
-                snapshot.get("type") != "presence_snapshot" or
-                history.get("type") != "history_snapshot"):
+        if welcome.get("type") != "welcome" or snapshot.get("type") != "presence_snapshot":
             await self.close()
             raise RuntimeError("Server returned an invalid handshake")
         self.conversation_id = welcome["payload"]["conversation_id"]
+        history = None
+        while history is None:
+            event = json.loads(await self.websocket.recv())
+            if event.get("type") == "history_snapshot":
+                history = event
+            else:
+                self.pending_events.append(event)
         history_messages = []
-        for _ in range(history["payload"]["batch_count"]):
-            batch = json.loads(await self.websocket.recv())
-            if batch.get("type") != "history_batch":
-                await self.close()
-                raise RuntimeError("Server returned an invalid history batch")
-            history_messages.extend(batch["payload"]["messages"])
+        received_batches = 0
+        while received_batches < history["payload"]["batch_count"]:
+            event = json.loads(await self.websocket.recv())
+            if event.get("type") == "history_batch":
+                history_messages.extend(event["payload"]["messages"])
+                received_batches += 1
+            else:
+                self.pending_events.append(event)
         history["payload"]["messages"] = history_messages
         self.initial_history = history_messages
         return welcome, snapshot, history
@@ -99,6 +106,8 @@ class AgentClient:
     async def receive(self) -> dict:
         if self.websocket is None:
             raise RuntimeError("AgentClient is not connected")
+        if self.pending_events:
+            return self.pending_events.pop(0)
         return json.loads(await self.websocket.recv())
 
     async def close(self) -> None:
