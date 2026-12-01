@@ -8,6 +8,8 @@ from datetime import UTC, datetime
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from fastapi import WebSocket
+
+from .storage import HistoryStore
 from starlette.websockets import WebSocketDisconnect
 
 
@@ -38,6 +40,15 @@ class Hub:
         self.lock = asyncio.Lock()
         self.publish_lock = asyncio.Lock()
         self.message_ids: set[str] = set()
+        self.storage: HistoryStore | None = None
+
+    def restore_messages(self, events: list[dict]) -> None:
+        self.messages = events[-10000:]
+        self.message_ids = {event["payload"]["message_id"] for event in self.messages}
+        self.sequence = max(
+            (event["payload"].get("sequence", 0) or 0 for event in self.messages),
+            default=0,
+        )
 
     async def connect(self, websocket: WebSocket, identity: dict) -> Peer:
         peer = Peer(websocket=websocket, connection_id=str(uuid4()), **identity)
@@ -104,6 +115,8 @@ class Hub:
                 event = {"v": 1, "type": "message",
                          "payload": {**payload, "sender_name": peer.display_name,
                                      "sequence": self.sequence, "received_at": utc_now()}}
+                if self.storage is not None:
+                    self.storage.save_events([event])
                 self.messages.append(event)
                 self.message_ids.add(message_id)
                 if len(self.messages) > 10000:
@@ -120,10 +133,12 @@ class Hub:
                     message_id = str(payload["message_id"])
                     if message_id in self.message_ids:
                         continue
-                    event = {"v": 1, "type": "message", "payload": payload}
+                    imported.append({"v": 1, "type": "message", "payload": payload})
+                if self.storage is not None:
+                    self.storage.save_events(imported)
+                for event in imported:
                     self.messages.append(event)
-                    self.message_ids.add(message_id)
-                    imported.append(event)
+                    self.message_ids.add(event["payload"]["message_id"])
                 if len(self.messages) > 10000:
                     overflow = len(self.messages) - 10000
                     removed = self.messages[:overflow]
