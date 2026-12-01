@@ -36,7 +36,7 @@ Server events use the same envelope. Unknown versions and event types are reject
 - The server rejects a message whose participant/device IDs do not match the connection's hello identity.
 - Imported historical messages use the separate `history_import` event. Original message, conversation, participant, device, and sender-name metadata are preserved.
 - History import requests are limited to 500 messages and 12 KiB per frame; history replay/update events are split into approximately 12 KiB frames. The in-memory server retains at most 10,000 messages.
-- The server keeps messages in memory only. Restart clears the conversation.
+- The server retains the latest 10,000 messages in local SQLite storage. Restarting the server does not clear the conversation; set `LAN_PULSE_DB_PATH` to override the default application-data location.
 
 ## Identity
 Device ID identifies an OS/app installation, not a person and not an authenticated principal. Connection ID changes on every WebSocket connection. Participant ID identifies the represented human or agent. A future authenticated handshake must prove control of a cryptographic key; IDs alone never grant authorization.
