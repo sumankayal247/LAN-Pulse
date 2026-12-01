@@ -25,6 +25,8 @@ def discover_server_url(timeout: float = 3.0) -> str:
                 return
             addresses = info.parsed_addresses()
             address = next((item for item in addresses if ":" not in item), addresses[0])
+            if ":" in address:
+                address = f"[{address}]"
             scheme = "wss" if properties.get(b"tls") == b"true" else "ws"
             found.append(f"{scheme}://{address}:{info.port}{path}")
             ready.set()
