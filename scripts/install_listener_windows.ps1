@@ -2,7 +2,8 @@ param(
     [Parameter(Mandatory = $true)]
     [ValidatePattern('^wss?://.+/ws$')]
     [string]$ServerUrl,
-    [string]$HookCommand = ""
+    [string]$HookCommand = "",
+    [string]$Token = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -16,6 +17,11 @@ if ($HookCommand) {
     [Environment]::SetEnvironmentVariable("LAN_PULSE_NOTIFY_COMMAND", $HookCommand, "User")
 } else {
     [Environment]::SetEnvironmentVariable("LAN_PULSE_NOTIFY_COMMAND", $null, "User")
+}
+if ($Token) {
+    [Environment]::SetEnvironmentVariable("LAN_PULSE_TOKEN", $Token, "User")
+} else {
+    [Environment]::SetEnvironmentVariable("LAN_PULSE_TOKEN", $null, "User")
 }
 
 $action = New-ScheduledTaskAction -Execute $listener.Source
