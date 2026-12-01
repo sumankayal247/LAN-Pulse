@@ -121,9 +121,10 @@ class AgentClient:
         return json.loads(await self.websocket.recv())
 
     async def close(self) -> None:
-        if self.websocket is not None:
-            await self.websocket.close()
-            self.websocket = None
+        websocket = self.websocket
+        self.websocket = None
+        if websocket is not None:
+            await websocket.close()
 
     async def __aenter__(self):
         await self.connect()
