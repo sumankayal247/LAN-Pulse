@@ -39,6 +39,13 @@ class MessagePayload(BaseModel):
     sequence: int | None = Field(default=None, ge=1)
     received_at: datetime | None = None
 
+    @field_validator("content")
+    @classmethod
+    def reject_unsafe_control_characters(cls, value: str) -> str:
+        if any(ord(char) < 32 and char not in "\\n\\r\\t" for char in value):
+            raise ValueError("content contains unsupported control characters")
+        return value
+
     @field_validator("sent_at")
     @classmethod
     def require_timezone(cls, value: datetime) -> datetime:
