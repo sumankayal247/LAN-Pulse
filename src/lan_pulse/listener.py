@@ -22,6 +22,18 @@ from .identity import get_device_id
 logger = logging.getLogger("lan_pulse.listener")
 
 
+def parse_hook_command(value: str | None) -> list[str] | None:
+    if not value:
+        return None
+    try:
+        parsed = json.loads(value)
+    except json.JSONDecodeError:
+        parsed = None
+    if isinstance(parsed, list) and parsed and all(isinstance(item, str) and item for item in parsed):
+        return parsed
+    return shlex.split(value, posix=os.name != "nt")
+
+
 async def invoke_agent_hook(event: dict[str, Any], command: list[str] | None) -> None:
     if not command:
         return
@@ -108,7 +120,7 @@ def main() -> None:
         help="Local command to receive each event as JSON on stdin.",
     )
     args = parser.parse_args()
-    hook = shlex.split(args.hook) if args.hook else None
+    hook = parse_hook_command(args.hook)
     logging.basicConfig(
         level=os.getenv("LAN_PULSE_LOG_LEVEL", "INFO"),
         stream=sys.stderr,
