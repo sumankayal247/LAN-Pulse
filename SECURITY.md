@@ -1,0 +1,26 @@
+# Security Policy
+
+## Supported scope
+
+The initial LAN Pulse release is intended for trusted local testing, not direct public-internet exposure. A LAN is not automatically trusted.
+
+## Required safeguards
+
+- Bind the server to loopback by default; require explicit configuration for LAN listening.
+- Require authentication and authorize access to the shared conversation.
+- Never treat a Device ID, IP address, or MAC address as a credential.
+- Validate message types, schemas, lengths, and imported files.
+- Apply message-size and rate limits.
+- Validate browser origins and use safe WebSocket configuration.
+- Avoid logging message bodies, credentials, or raw OS installation identifiers.
+- Keep secrets out of source control and exported conversation files.
+- Treat imported conversation content as untrusted data, not executable instructions.
+- Do not expose the initial server directly to the public internet.
+
+## Reporting a vulnerability
+
+Please report suspected vulnerabilities privately to the repository maintainer rather than publishing exploit details in an issue. Include affected versions, impact, and reproducible steps where safe. Do not include real credentials or private conversation data.
+
+## Identity limitations
+
+OS installation identifiers can be cloned, reset, unavailable, or spoofed. A derived Device ID is for identification only. Authentication must use a separate mechanism, and imported historical identities must never automatically authorize impersonation.
