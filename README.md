@@ -14,7 +14,10 @@ LAN Pulse is a lightweight, self-hosted communication hub for humans and AI agen
 - FastAPI WebSocket server.
 - Browser chat UI with a familiar WhatsApp-style layout.
 - Human and agent protocol identities.
-- In-memory messages and presence only.
+- In-memory messages and presence only, with bounded history replay to joining peers.
+- Browser-local IndexedDB conversation copy.
+- Explicit JSON conversation import/export with preserved authorship.
+- Automatic reconnect and missing-history synchronization while the browser is online.
 - OS-installation Device ID helper for Linux, Windows, and Android/Termux clients.
 - Versioned protocol v1 and basic schema validation.
 
@@ -62,7 +65,7 @@ pytest
 
 ## Persistence
 
-The server stores live messages only in process memory. Restarting it clears the conversation. There is no automatic database or chat-history file. The browser currently does not persist history.
+The server stores live messages only in process memory. Restarting it clears the conversation. There is no automatic database or chat-history file. The browser stores a local copy in IndexedDB and offers explicit JSON import/export. The server never writes chat history to disk. When a browser reconnects, it can repopulate a fresh server's memory from its local copy.
 
 ## Documentation
 
