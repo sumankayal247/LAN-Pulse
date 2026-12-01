@@ -17,9 +17,11 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<9", "httpx>=0.27,<1", "ruff>=0.6,<1"]
+mcp = ["mcp>=2,<3"]
 
 [project.scripts]
 lan-pulse = "lan_pulse.server:main"
+lan-pulse-mcp = "lan_pulse.mcp_bridge:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/lan_pulse"]
