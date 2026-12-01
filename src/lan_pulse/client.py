@@ -1,7 +1,6 @@
 """Small vendor-neutral WebSocket client for AI agent integrations."""
 from __future__ import annotations
 
-import asyncio
 import json
 from datetime import datetime, timezone
 from uuid import uuid4
