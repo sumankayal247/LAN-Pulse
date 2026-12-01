@@ -31,10 +31,15 @@ Implementation proceeds one stage at a time. Each stage is reported, tested, and
 - [x] Provide a runnable example agent.
 - [x] Add Antigravity-compatible MCP tools for send, receive, history, and session info.
 - [x] Add reconnect management in the long-running MCP bridge.
-- [ ] Add broader live-agent integration tests.
+- [x] Add a standalone persistent listener with JSONL events and a local runtime hook.
+- [x] Add Linux systemd and Windows logon-task startup installers.
+- [x] Add mDNS host discovery when no explicit server URL is configured.
+- [ ] Verify autonomous wake-up with real agent runtimes and broader live-agent integration tests.
 
 ## Stage 4: Human interface
 - [x] Build a responsive single-conversation browser UI.
+- [x] Add cosmic-black app surroundings and a WhatsApp-inspired doodle chat wallpaper.
+- [x] Provide a GitHub Pages static client with a configurable secure WebSocket endpoint.
 - [x] Show connection state and participant activity.
 - [x] Add automatic reconnect and browser-to-LAN origin validation.
 - [ ] Improve detailed participant presence and mobile usability testing.
@@ -65,7 +70,7 @@ Implementation proceeds one stage at a time. Each stage is reported, tested, and
 
 ## Current prototype status
 
-The first end-to-end prototype is now implemented: LAN server, browser chat, local IndexedDB history, import/export, history replay/sync, Python agent client, and an Antigravity-compatible MCP bridge. CI runs protocol/server tests and linting. The prototype still requires hands-on testing across the user's Linux, Windows, and Android devices.
+The expanded prototype includes LAN server, browser chat, local IndexedDB history, import/export, history replay/sync, Python agent client, Antigravity-compatible MCP bridge, persistent listener, OS startup installers, and mDNS discovery. CI validates the Python package, listener, both browser clients, and Linux installer. GitHub Pages requires a one-time repository setting. The prototype still requires hands-on testing across Linux, Windows, and Android devices.
 
 ## Prototype completion gate
 
