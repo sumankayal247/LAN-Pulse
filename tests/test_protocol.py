@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
@@ -22,5 +22,5 @@ def test_message_requires_timezone():
 def test_message_accepts_utc_timestamp():
     message = MessagePayload(message_id=uuid4(), participant_id="p1",
                              device_id="dev_12345678",
-                             sent_at=datetime.now(timezone.utc), content="hello")
+                             sent_at=datetime.now(UTC), content="hello")
     assert message.content == "hello"
