@@ -22,11 +22,11 @@ Imported messages retain their original message, participant, and device identif
 
 ## Identity model
 
-- **Device ID:** Stable across disconnects, reconnects, restarts, IP changes, and LAN Pulse application reinstalls on the same OS installation. Reinstalling or changing the OS creates a new identity.
+- **Device ID:** Derived from an OS-provided installation identifier. Stable across disconnects, reconnects, restarts, IP changes, and application reinstalls where the platform identifier survives. A fresh OS installation/reset should produce a new identity; exact lifecycle behavior is platform-dependent.
 - **Connection ID:** New for every live connection.
 - **Participant ID:** Identifies the human or agent represented as the sender. It is distinct from the device identity.
 
-Platform identity adapters may use Linux `/etc/machine-id`, Windows MachineGuid, and an Android-appropriate installation-scoped identifier. These sources have different lifecycle and availability guarantees and must be tested on each supported platform. A browser page alone cannot read protected OS identifiers; a native companion or agent client may be needed.
+Platform identity adapters use Linux `/etc/machine-id`, Windows MachineGuid, and Android `Settings.Secure.ANDROID_ID` (via the Android settings command in Termux/native integration). These sources have different lifecycle and availability guarantees and must be tested on each supported platform. A browser page alone cannot read protected OS identifiers; a native companion or agent client is needed for OS-derived browser identity.
 
 Derive a public Device ID from the platform identifier using an application-specific namespace and cryptographic hash. Do not transmit or export the raw OS identifier. A Device ID is an identifier, not authentication: OS identifiers can be cloned or spoofed. Authentication and authorization must be separate.
 
