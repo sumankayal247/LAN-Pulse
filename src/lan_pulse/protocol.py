@@ -24,6 +24,7 @@ class HelloPayload(BaseModel):
     participant_id: str = Field(min_length=1, max_length=80)
     display_name: str = Field(min_length=1, max_length=80)
     client_kind: Literal["human", "agent"]
+    auth_token: str | None = Field(default=None, min_length=16, max_length=256)
 
 
 class MessagePayload(BaseModel):
