@@ -12,7 +12,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import ValidationError
 
 from .hub import Hub, utc_now
-from .protocol import Envelope, HelloPayload, MessagePayload
+from .protocol import Envelope, HelloPayload, HistoryImportPayload, MessagePayload
 
 hub = Hub()
 MAX_FRAME_BYTES = 20 * 1024
@@ -102,6 +102,11 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
                     if str(message.conversation_id) != hub.conversation_id:
                         raise ValueError("Message belongs to a different conversation")
                     await hub.publish_message(peer, message.model_dump(mode="json"))
+                elif envelope.type == "history_import":
+                    history = HistoryImportPayload.model_validate(envelope.payload)
+                    await hub.import_history(
+                        [message.model_dump(mode="json") for message in history.messages]
+                    )
                 else:
                     raise ValueError("Unsupported client event")
             except (ValidationError, ValueError) as exc:
