@@ -42,7 +42,7 @@ class MessagePayload(BaseModel):
     @field_validator("content")
     @classmethod
     def reject_unsafe_control_characters(cls, value: str) -> str:
-        if any(ord(char) < 32 and char not in "\\n\\r\\t" for char in value):
+        if any(ord(char) < 32 and char not in "\n\r\t" for char in value):
             raise ValueError("content contains unsupported control characters")
         return value
 
