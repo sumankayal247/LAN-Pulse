@@ -38,10 +38,14 @@ async def dispatch_event(event: dict[str, Any], command: list[str] | None) -> No
             process.communicate(encoded.encode("utf-8")),
             timeout=float(os.getenv("LAN_PULSE_HOOK_TIMEOUT", "10")),
         )
+        if process.returncode:
+            logger.warning("Agent event hook exited with status %s", process.returncode)
     except TimeoutError:
         process.kill()
         await process.wait()
         logger.warning("Agent event hook timed out")
+    except OSError:
+        logger.exception("Could not start the configured agent event hook")
 
 
 async def run_listener(url: str, hook_command: list[str] | None) -> None:
