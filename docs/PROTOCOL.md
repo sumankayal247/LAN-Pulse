@@ -12,7 +12,7 @@ Every client event is a JSON object with:
 Server events use the same envelope. Unknown versions and event types are rejected with an error event.
 
 ## Client events
-- `hello`: `{device_id, participant_id, display_name, client_kind}`. Identifiers are opaque strings. The server validates shape and length but does not treat IDs as authentication.
+- `hello`: `{device_id, participant_id, display_name, client_kind, auth_token?}`. `auth_token` is optional; when the server has `LAN_PULSE_TOKEN` configured, the client must provide the matching shared token. Device and participant IDs are not authentication.
 - `message`: `{message_id, conversation_id, participant_id, device_id, sent_at, content, content_type}`.
 - `history_import`: `{messages: [...]}` with 1–500 validated historical messages.
 - `ping`: `{}`.
