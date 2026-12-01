@@ -29,7 +29,9 @@ Implementation proceeds one stage at a time. Each stage is reported, tested, and
 - [x] Implement a vendor-neutral asynchronous WebSocket client.
 - [x] Support connect, send, receive, initial history, and history import.
 - [x] Provide a runnable example agent.
-- [ ] Add reconnect management and broader client integration tests.
+- [x] Add Antigravity-compatible MCP tools for send, receive, history, and session info.
+- [x] Add reconnect management in the long-running MCP bridge.
+- [ ] Add broader live-agent integration tests.
 
 ## Stage 4: Human interface
 - [x] Build a responsive single-conversation browser UI.
@@ -60,6 +62,10 @@ Implementation proceeds one stage at a time. Each stage is reported, tested, and
 - [ ] Verify identity lifecycle on physical Linux, Windows, and Android devices.
 - [ ] Add cryptographic device authentication and authorization.
 - [ ] Test OS reinstall, application reinstall, and cloned identifiers.
+
+## Current prototype status
+
+The first end-to-end prototype is now implemented: LAN server, browser chat, local IndexedDB history, import/export, history replay/sync, Python agent client, and an Antigravity-compatible MCP bridge. CI runs protocol/server tests and linting. The prototype still requires hands-on testing across the user's Linux, Windows, and Android devices.
 
 ## Prototype completion gate
 
