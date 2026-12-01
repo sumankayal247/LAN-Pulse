@@ -9,8 +9,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, JSONResponse
+from pydantic import ValidationError
 
-from .hub import Hub
+from .hub import Hub, utc_now
 from .protocol import Envelope, HelloPayload, MessagePayload
 
 hub = Hub()
@@ -62,6 +63,7 @@ document.querySelector('#send').addEventListener('submit',e=>{e.preventDefault()
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket) -> None:
     peer = None
+    await websocket.accept()
     try:
         raw = await websocket.receive_text()
         if len(raw.encode("utf-8")) > MAX_FRAME_BYTES:
@@ -84,22 +86,22 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
                 envelope = Envelope.model_validate_json(raw)
                 if envelope.type == "ping":
                     await websocket.send_json({"v": 1, "type": "pong",
-                                               "payload": {"server_time": hub.utc_now() if hasattr(hub, "utc_now") else __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat()}})
+                                               "payload": {"server_time": utc_now()}})
                 elif envelope.type == "message":
                     message = MessagePayload.model_validate(envelope.payload)
-                    if (str(message.device_id) != peer.device_id or
+                    if (message.device_id != peer.device_id or
                             message.participant_id != peer.participant_id):
                         raise ValueError("Sender identity does not match this connection")
                     await hub.publish_message(peer, message.model_dump(mode="json"))
                 else:
                     raise ValueError("Unsupported client event")
-            except Exception as exc:
+            except (ValidationError, ValueError) as exc:
                 await websocket.send_json({"v": 1, "type": "error",
                                            "payload": {"code": "invalid_event",
                                                        "message": str(exc)[:200]}})
-    except (WebSocketDisconnect, json.JSONDecodeError):
+    except WebSocketDisconnect:
         pass
-    except Exception:
+    except (ValidationError, ValueError, json.JSONDecodeError):
         try:
             await websocket.close(code=1008, reason="Invalid handshake or protocol")
         except Exception:
