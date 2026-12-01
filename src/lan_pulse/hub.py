@@ -146,7 +146,7 @@ class Hub:
         for event in events:
             candidate = current + [event]
             frame = {"v": 1, "type": "history_batch", "payload": {"messages": candidate}}
-            if current and len(json.dumps(frame).encode("utf-8")) > max_bytes:
+            if current and len(json.dumps(frame, ensure_ascii=False).encode("utf-8")) > max_bytes:
                 batches.append(current)
                 current = [event]
             else:
