@@ -74,7 +74,14 @@ async def app_lifespan(_: MCPServer) -> AsyncIterator[BridgeState]:
         participant_id=participant_id,
         display_name=os.getenv("LAN_PULSE_DISPLAY_NAME", "Antigravity Agent"),
     )
-    await client.connect()
+    while True:
+        try:
+            await client.connect()
+            break
+        except Exception as exc:
+            logger.warning("Waiting for LAN Pulse server: %s", exc)
+            await client.close()
+            await asyncio.sleep(2)
     state = BridgeState(client=client)
     state.listener_task = asyncio.create_task(listen_for_events(state))
     try:
