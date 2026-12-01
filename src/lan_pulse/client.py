@@ -27,10 +27,7 @@ class AgentClient:
 
     async def connect(self):
         if self.auto_discover:
-            try:
-                self.url = await connect_localhost_or_discover(self.max_size)
-            except OSError:
-                self.url = discover_server_url()
+            self.url = discover_server_url()
         self.websocket = await connect(self.url, max_size=self.max_size)
         await self.websocket.send(json.dumps({
             "v": 1, "type": "hello",
