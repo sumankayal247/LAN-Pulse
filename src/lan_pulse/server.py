@@ -14,7 +14,6 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import ValidationError
 from zeroconf import ServiceInfo, Zeroconf
-from zeroconf.exceptions import ZeroconfError
 
 from .hub import Hub, utc_now
 from .protocol import Envelope, HelloPayload, HistoryImportPayload, MessagePayload
@@ -157,7 +156,7 @@ def main() -> None:
             )
             zeroconf = Zeroconf()
             zeroconf.register_service(service_info)
-        except (OSError, ValueError, ZeroconfError):
+        except Exception:
             if zeroconf is not None:
                 zeroconf.close()
             zeroconf = None
