@@ -40,8 +40,8 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-EnvironmentFile=$config_dir/listener.env
-ExecStart=$listener
+EnvironmentFile="$config_dir/listener.env"
+ExecStart="$listener"
 Restart=always
 RestartSec=3
 
