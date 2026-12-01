@@ -28,6 +28,8 @@ class HistoryStore:
         if str(self.path) != ":memory:":
             self.path.parent.mkdir(parents=True, exist_ok=True)
         self.connection = sqlite3.connect(str(self.path))
+        if str(self.path) != ":memory:" and os.name != "nt":
+            os.chmod(self.path, 0o600)
         self.connection.execute("PRAGMA journal_mode=WAL")
         self.connection.execute(
             """
