@@ -6,15 +6,16 @@ LAN Pulse is currently an early development prototype for controlled testing on 
 
 ## Current prototype limitations
 
-The current prototype does **not** yet provide authentication, cryptographic device proof, access authorization, or rate limiting. Device IDs are self-reported by clients and can be spoofed. Browser Origin validation, WebSocket frame limits, message schema validation, and bounded in-memory history are implemented, but they do not replace authentication.
+The current prototype supports optional shared-token authentication through `LAN_PULSE_TOKEN`, but does not provide cryptographic device proof, per-device authorization, or rate limiting. If the variable is unset, the server accepts unauthenticated clients. Device IDs are self-reported by clients and can be spoofed. Browser Origin validation, optional shared-token checks, WebSocket frame limits, message schema validation, and bounded history are implemented, but a shared token is not a substitute for per-device credentials or TLS.
 
 **Do not use the current prototype on an untrusted network or expose it to the public internet.**
 
 ## Required safeguards before production
 
 - Bind the server to loopback by default; require explicit configuration for LAN listening.
-- Authenticate clients and authorize access to the shared conversation.
+- Replace the shared token with revocable per-device credentials and explicit authorization.
 - Use cryptographic proof of device identity; never treat Device ID, IP address, or MAC address as a credential.
+- Add TLS termination or another authenticated encrypted transport for every non-loopback connection.
 - Validate message types, schemas, lengths, and imported files.
 - Apply message-size and rate limits.
 - Validate browser origins and use safe WebSocket configuration.
