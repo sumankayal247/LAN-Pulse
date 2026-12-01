@@ -27,7 +27,10 @@ class AgentClient:
 
     async def connect(self):
         if self.auto_discover:
-            self.url = discover_server_url()
+            try:
+                self.url = discover_server_url()
+            except RuntimeError:
+                self.url = "ws://127.0.0.1:8765/ws"
         self.websocket = await connect(self.url, max_size=self.max_size)
         await self.websocket.send(json.dumps({
             "v": 1, "type": "hello",
