@@ -30,11 +30,16 @@ class AgentClient:
                         "client_kind": "agent"},
         }, ensure_ascii=False))
         # Consume the connection acknowledgement and initial presence snapshot.
-        welcome = json.loads(await self.websocket.recv())
-        snapshot = json.loads(await self.websocket.recv())
-        if welcome.get("type") != "welcome" or snapshot.get("type") != "presence_snapshot":
-            await self.close()
-            raise RuntimeError("Server returned an invalid handshake")
+        welcome = None
+        snapshot = None
+        while welcome is None or snapshot is None:
+            event = json.loads(await self.websocket.recv())
+            if event.get("type") == "welcome":
+                welcome = event
+            elif event.get("type") == "presence_snapshot":
+                snapshot = event
+            else:
+                self.pending_events.append(event)
         self.conversation_id = welcome["payload"]["conversation_id"]
         history = None
         while history is None:
