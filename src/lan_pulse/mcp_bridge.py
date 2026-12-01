@@ -4,7 +4,6 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
-import shlex
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -16,7 +15,7 @@ from websockets.exceptions import WebSocketException
 
 from .client import AgentClient
 from .identity import get_device_id
-from .listener import invoke_agent_hook
+from .listener import invoke_agent_hook, parse_hook_command
 
 logger = logging.getLogger("lan_pulse.mcp")
 
@@ -88,7 +87,7 @@ async def app_lifespan(_: MCPServer) -> AsyncIterator[BridgeState]:
     hook = os.getenv("LAN_PULSE_NOTIFY_COMMAND")
     state = BridgeState(
         client=client,
-        hook_command=shlex.split(hook) if hook else None,
+        hook_command=parse_hook_command(hook),
     )
     state.listener_task = asyncio.create_task(listen_for_events(state))
     try:
