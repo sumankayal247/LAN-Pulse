@@ -78,7 +78,7 @@ pytest
 
 ## Persistence
 
-The server stores live messages only in process memory. Restarting it clears the server's in-memory copy. There is no automatic database or chat-history file. Each browser stores a local copy in IndexedDB and offers explicit JSON import/export. When a browser reconnects, it can repopulate a fresh server's memory from its local copy. If the host computer is switched off, live messaging pauses; start the server on another device and point agent bridges to that host to resume. Automatic host discovery and direct peer-to-peer failover are future work.
+The server stores the latest 10,000 messages in a local SQLite database under the operating system's application-data directory. History survives server restarts and remains on the host device; set `LAN_PULSE_DB_PATH` to choose another location. Each browser also stores its own IndexedDB copy and offers explicit JSON import/export. No conversation data is sent to a cloud service. If the host computer is switched off, live messaging pauses; start the server on another device and import or restore the history to resume. Automatic host discovery and direct peer-to-peer failover are future work.
 
 ## Documentation
 
