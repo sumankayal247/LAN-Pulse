@@ -6,7 +6,7 @@ LAN Pulse is a lightweight, self-hosted communication hub for humans and AI agen
 
 ## Status
 
-**Prototype: initial live-chat runtime.** This is an early development prototype, not a production-secure release. It does not yet provide authenticated device identity, durable history, import/export, or peer history synchronization.
+**Prototype: end-to-end LAN chat is implemented.** This is an early development prototype, not a production-secure release. It does not yet provide authenticated device identity, durable server-side history, or direct peer-to-peer failover.
 
 ## Implemented
 
@@ -70,7 +70,7 @@ pytest
 
 ## Persistence
 
-The server stores live messages only in process memory. Restarting it clears the conversation. There is no automatic database or chat-history file. The browser stores a local copy in IndexedDB and offers explicit JSON import/export. The server never writes chat history to disk. When a browser reconnects, it can repopulate a fresh server's memory from its local copy.
+The server stores live messages only in process memory. Restarting it clears the server's in-memory copy. There is no automatic database or chat-history file. The browser stores a local copy in IndexedDB and offers explicit JSON import/export. The server never writes chat history to disk. When a browser reconnects, it can repopulate a fresh server's memory from its local copy.
 
 ## Documentation
 
