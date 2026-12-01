@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import shlex
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -15,6 +16,7 @@ from websockets.exceptions import WebSocketException
 
 from .client import AgentClient
 from .identity import get_device_id
+from .listener import invoke_agent_hook
 
 logger = logging.getLogger("lan_pulse.mcp")
 
@@ -26,6 +28,7 @@ class BridgeState:
         default_factory=lambda: asyncio.Queue(maxsize=1000)
     )
     listener_task: asyncio.Task | None = None
+    hook_command: list[str] | None = None
 
 
 def queue_event(state: BridgeState, event: dict[str, Any]) -> None:
@@ -42,13 +45,15 @@ async def listen_for_events(state: BridgeState) -> None:
         if state.client.websocket is None:
             try:
                 welcome, _, _ = await state.client.connect()
-                queue_event(state, {
+                event = {
                     "type": "connection_established",
                     "payload": {
                         "conversation_id": welcome["payload"]["conversation_id"],
                         "history_messages": len(state.client.initial_history),
                     },
-                })
+                }
+                queue_event(state, event)
+                await invoke_agent_hook(event, state.hook_command)
             except asyncio.CancelledError:
                 raise
             except (WebSocketException, OSError, RuntimeError, ValueError, TimeoutError) as exc:
@@ -59,11 +64,14 @@ async def listen_for_events(state: BridgeState) -> None:
         try:
             event = await state.client.receive()
             queue_event(state, event)
+            await invoke_agent_hook(event, state.hook_command)
         except asyncio.CancelledError:
             raise
         except (WebSocketException, OSError, RuntimeError, ValueError, TimeoutError) as exc:
             logger.warning("LAN Pulse connection lost: %s", exc)
-            queue_event(state, {"type": "connection_lost", "payload": {"message": str(exc)}})
+            event = {"type": "connection_lost", "payload": {"message": str(exc)}}
+            queue_event(state, event)
+            await invoke_agent_hook(event, state.hook_command)
             await state.client.close()
 
 
@@ -77,7 +85,11 @@ async def app_lifespan(_: MCPServer) -> AsyncIterator[BridgeState]:
         participant_id=participant_id,
         display_name=os.getenv("LAN_PULSE_DISPLAY_NAME", "Antigravity Agent"),
     )
-    state = BridgeState(client=client)
+    hook = os.getenv("LAN_PULSE_NOTIFY_COMMAND")
+    state = BridgeState(
+        client=client,
+        hook_command=shlex.split(hook) if hook else None,
+    )
     state.listener_task = asyncio.create_task(listen_for_events(state))
     try:
         yield state
