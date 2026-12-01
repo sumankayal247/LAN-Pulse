@@ -14,6 +14,7 @@ from mcp.server.mcpserver import Context
 
 from .client import AgentClient
 from .identity import get_device_id
+from websockets.exceptions import WebSocketException
 
 logger = logging.getLogger("lan_pulse.mcp")
 
@@ -43,7 +44,7 @@ async def listen_for_events(state: BridgeState) -> None:
             queue_event(state, event)
         except asyncio.CancelledError:
             raise
-        except Exception as exc:
+        except (WebSocketException, OSError, RuntimeError, ValueError) as exc:
             logger.warning("LAN Pulse connection lost: %s", exc)
             queue_event(state, {"type": "connection_lost", "payload": {"message": str(exc)}})
             await state.client.close()
@@ -60,7 +61,7 @@ async def listen_for_events(state: BridgeState) -> None:
                     break
                 except asyncio.CancelledError:
                     raise
-                except Exception as reconnect_error:
+                except (WebSocketException, OSError, RuntimeError, ValueError) as reconnect_error:
                     logger.warning("LAN Pulse reconnect failed: %s", reconnect_error)
 
 
