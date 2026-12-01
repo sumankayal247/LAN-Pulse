@@ -8,9 +8,9 @@ closed rather than substituting a mutable IP or MAC address.
 from __future__ import annotations
 
 import hashlib
+import os
 import platform
 import subprocess
-import sys
 from pathlib import Path
 
 _NAMESPACE = b"lan-pulse:device-id:v1:"
@@ -29,7 +29,7 @@ def _read_linux_machine_id() -> str:
 
 
 def _read_windows_machine_guid() -> str:
-    import winreg  # Windows only
+    import winreg
 
     key_path = r"SOFTWARE\Microsoft\Cryptography"
     with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key_path) as key:
@@ -58,9 +58,7 @@ def _read_macos_platform_uuid() -> str:
 def get_os_installation_identifier() -> str:
     system = platform.system().lower()
     if system == "linux":
-        # Android reports Linux; do not mistake a generic Linux machine-id for
-        # Android's app-scoped lifecycle. Android integration must supply its ID.
-        if "ANDROID_ROOT" in __import__("os").environ:
+        if "ANDROID_ROOT" in os.environ:
             raise RuntimeError(
                 "Android identity requires a native app-scoped installation ID"
             )
