@@ -91,6 +91,32 @@ class Hub:
             await self.broadcast(event)
             return event
 
+    async def import_history(self, messages: list[dict]) -> list[dict]:
+        imported = []
+        async with self.publish_lock:
+            async with self.lock:
+                for payload in messages:
+                    message_id = str(payload["message_id"])
+                    if message_id in self.message_ids:
+                        continue
+                    event = {"v": 1, "type": "message", "payload": payload}
+                    self.messages.append(event)
+                    self.message_ids.add(message_id)
+                    imported.append(event)
+                if len(self.messages) > 10000:
+                    overflow = len(self.messages) - 10000
+                    removed = self.messages[:overflow]
+                    self.messages = self.messages[overflow:]
+                    for event in removed:
+                        self.message_ids.discard(event["payload"]["message_id"])
+            if imported:
+                await self.broadcast({
+                    "v": 1, "type": "history_update",
+                    "payload": {"conversation_id": self.conversation_id,
+                                "messages": imported},
+                })
+        return imported
+
     async def broadcast(self, event: dict, exclude: str | None = None) -> None:
         async with self.lock:
             peers = [p for key, p in self.peers.items() if key != exclude]
