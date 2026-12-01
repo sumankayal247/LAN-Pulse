@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+from collections import deque
+from time import monotonic
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from uuid import NAMESPACE_URL, uuid4, uuid5
@@ -14,6 +16,8 @@ from starlette.websockets import WebSocketDisconnect
 
 
 DEFAULT_CONVERSATION_ID = str(uuid5(NAMESPACE_URL, "lan-pulse:single-conversation:v1"))
+MESSAGE_RATE_LIMIT = 30
+MESSAGE_RATE_WINDOW_SECONDS = 10
 
 
 def utc_now() -> str:
@@ -29,6 +33,7 @@ class Peer:
     display_name: str
     client_kind: str
     send_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    message_timestamps: deque[float] = field(default_factory=deque)
 
 
 class Hub:
@@ -110,6 +115,15 @@ class Hub:
             message_id = str(payload["message_id"])
             if message_id in self.message_ids:
                 raise ValueError("Duplicate message ID")
+            now = monotonic()
+            while (
+                peer.message_timestamps
+                and now - peer.message_timestamps[0] >= MESSAGE_RATE_WINDOW_SECONDS
+            ):
+                peer.message_timestamps.popleft()
+            if len(peer.message_timestamps) >= MESSAGE_RATE_LIMIT:
+                raise ValueError("Message rate limit exceeded (30 messages per 10 seconds)")
+            peer.message_timestamps.append(now)
             async with self.lock:
                 self.sequence += 1
                 event = {"v": 1, "type": "message",
