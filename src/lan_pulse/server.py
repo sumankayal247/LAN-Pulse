@@ -44,26 +44,58 @@ async def health() -> JSONResponse:
 @app.get("/")
 async def index() -> HTMLResponse:
     return HTMLResponse("""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LAN Pulse</title><style>
-*{box-sizing:border-box}body{margin:0;background:#efeae2;font:15px system-ui;color:#17202a}
-header{background:#075e54;color:white;padding:16px 20px}main{max-width:900px;margin:24px auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 4px 24px #0002}
-#status{font-size:12px;opacity:.8}#feed{height:65vh;min-height:320px;overflow:auto;padding:20px;background:#efeae2}
-.msg{max-width:78%;background:#fff;border-radius:10px;padding:10px 13px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.msg.mine{margin-left:auto;background:#d9fdd3}.meta{font-size:11px;color:#667}
-form{display:flex;gap:8px;padding:12px}input{min-width:0;flex:1;padding:13px;border:1px solid #ccd;border-radius:8px}button{border:0;border-radius:8px;background:#128c7e;color:white;padding:0 20px;cursor:pointer}
-</style></head><body><main><header><strong>LAN Pulse</strong><div id="status">Connecting…</div></header>
-<div id="feed" aria-live="polite"></div><form id="send"><input id="text" maxlength="16384" placeholder="Message the shared session…" autocomplete="off"><button>Send</button></form></main>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LAN Pulse</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e9edef;color:#17202a;font:15px system-ui,-apple-system,sans-serif}
+main{width:min(980px,100%);height:100dvh;margin:auto;background:#fff;display:flex;flex-direction:column;box-shadow:0 0 24px #0001}
+header{background:#075e54;color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px}
+.brand{font-weight:700;font-size:18px}.status{font-size:12px;opacity:.85;margin-top:2px}
+.actions{margin-left:auto;display:flex;gap:8px}button,.file-button{border:0;border-radius:7px;padding:9px 12px;background:#128c7e;color:#fff;cursor:pointer;font:inherit}
+#feed{flex:1;overflow:auto;padding:18px;background-color:#efeae2;background-image:radial-gradient(#d7d0c5 0.6px,transparent 0.6px);background-size:16px 16px}
+.msg{width:fit-content;max-width:min(78%,680px);background:#fff;border-radius:9px;padding:8px 11px;margin:7px 0;box-shadow:0 1px 1px #0001;overflow-wrap:anywhere}
+.msg.mine{margin-left:auto;background:#d9fdd3}.meta{font-size:11px;color:#667;margin-bottom:4px}.body{white-space:pre-wrap;line-height:1.4}
+form{display:flex;gap:9px;padding:12px;background:#f0f2f5}input[type=text]{min-width:0;flex:1;padding:12px 14px;border:0;border-radius:22px;font:inherit;outline:none}
+#notice{padding:5px 14px;background:#fff7db;color:#66521c;font-size:12px;display:none}
+@media(max-width:600px){.msg{max-width:90%}header{padding:12px}.actions button,.file-button{padding:8px;font-size:12px}#feed{padding:12px}}
+</style>
+</head>
+<body><main>
+<header><div><div class="brand">LAN Pulse</div><div class="status" id="status">Connecting…</div></div>
+<div class="actions"><button id="export">Export</button><label class="file-button" for="import">Import</label><input id="import" type="file" accept="application/json,.json" hidden></div></header>
+<div id="notice"></div><div id="feed" aria-live="polite"></div>
+<form id="send"><input id="text" type="text" maxlength="16384" placeholder="Message the shared session…" autocomplete="off"><button>Send</button></form>
+</main>
 <script>
-const feed=document.querySelector('#feed'),status=document.querySelector('#status'),input=document.querySelector('#text');
+const feed=document.querySelector('#feed'),status=document.querySelector('#status'),input=document.querySelector('#text'),notice=document.querySelector('#notice');
 const deviceId='web-'+crypto.randomUUID(),participantId='human-'+crypto.randomUUID();
+let conversationId=null,db=null;
+function openDatabase(){return new Promise((resolve,reject)=>{const request=indexedDB.open('lan-pulse-local',1);request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('messages'))request.result.createObjectStore('messages',{keyPath:'message_id'})};request.onsuccess=()=>{db=request.result;resolve(db)};request.onerror=()=>reject(request.error)})}
+function allMessages(){return new Promise((resolve,reject)=>{const request=db.transaction('messages','readonly').objectStore('messages').getAll();request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)})}
+function saveMessage(message){return new Promise((resolve,reject)=>{const request=db.transaction('messages','readwrite').objectStore('messages').put(message);request.onsuccess=()=>resolve();request.onerror=()=>reject(request.error)})}
+function renderMessage(p){if(document.querySelector('[data-message-id="'+CSS.escape(p.message_id)+'"]'))return;const el=document.createElement('div');el.className='msg'+(p.participant_id===participantId?' mine':'');el.dataset.messageId=p.message_id;const meta=document.createElement('div');meta.className='meta';meta.textContent=(p.sender_name||p.participant_id||'Participant')+' · '+new Date(p.sent_at||p.received_at||Date.now()).toLocaleTimeString();const body=document.createElement('div');body.className='body';body.textContent=p.content||'';el.append(meta,body);feed.append(el);feed.scrollTop=feed.scrollHeight}
+async function showAllLocal(){const items=await allMessages();items.sort((a,b)=>new Date(a.sent_at||0)-new Date(b.sent_at||0));feed.replaceChildren();items.forEach(renderMessage)}
+async function storeEvents(events){for(const event of events){if(event&&event.payload&&event.payload.message_id){await saveMessage(event.payload);renderMessage(event.payload)}}}
+function sendHistoryBatches(messages){if(ws.readyState!==WebSocket.OPEN)return;for(let i=0;i<messages.length;i+=500){ws.send(JSON.stringify({v:1,type:'history_import',payload:{messages:messages.slice(i,i+500)}}))}}
 const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
-function add(p,mine=false){const el=document.createElement('div');el.className='msg'+(mine?' mine':'');const meta=document.createElement('div');meta.className='meta';meta.textContent=(p.display_name||p.participant_id||'Participant')+' · '+(p.received_at||'');const body=document.createElement('div');body.textContent=p.content||'';el.append(meta,body);feed.append(el);feed.scrollTop=feed.scrollHeight}
-ws.onopen=()=>{status.textContent='Connected';ws.send(JSON.stringify({v:1,type:'hello',payload:{device_id:deviceId,participant_id:participantId,display_name:'Browser user',client_kind:'human'}}))};
+ws.onopen=()=>{status.textContent='Connected · syncing conversation';ws.send(JSON.stringify({v:1,type:'hello',payload:{device_id:deviceId,participant_id:participantId,display_name:'Browser user',client_kind:'human'}}))};
 ws.onclose=()=>status.textContent='Disconnected · refresh to reconnect';
 ws.onerror=()=>status.textContent='Connection error';
-ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='message')add(m.payload,m.payload.participant_id===participantId);if(m.type==='presence_snapshot')status.textContent='Connected · '+m.payload.participants.length+' other participant(s)'};
-document.querySelector('#send').addEventListener('submit',e=>{e.preventDefault();const content=input.value.trim();if(!content||ws.readyState!==WebSocket.OPEN)return;ws.send(JSON.stringify({v:1,type:'message',payload:{message_id:crypto.randomUUID(),participant_id:participantId,device_id:deviceId,sent_at:new Date().toISOString(),content,content_type:'text'}}));input.value=''});
+ws.onmessage=async e=>{const m=JSON.parse(e.data);
+if(m.type==='welcome'){conversationId=m.payload.conversation_id}
+if(m.type==='presence_snapshot'){status.textContent='Connected · '+m.payload.participants.length+' other participant(s)'}
+if(m.type==='history_snapshot'){await storeEvents(m.payload.messages||[]);const local=await allMessages();const remoteIds=new Set((m.payload.messages||[]).map(x=>x.payload.message_id));sendHistoryBatches(local.filter(x=>!remoteIds.has(x.message_id)));status.textContent='Connected · conversation synced'}
+if(m.type==='history_update'){await storeEvents(m.payload.messages||[])}
+if(m.type==='message'){await storeEvents([m])}
+if(m.type==='presence_joined'||m.type==='presence_left'){status.textContent='Connected · participant activity updated'}
+if(m.type==='error'){notice.textContent=m.payload.message||'A protocol error occurred';notice.style.display='block'}
+};
+document.querySelector('#send').addEventListener('submit',e=>{e.preventDefault();const content=input.value.trim();if(!content||ws.readyState!==WebSocket.OPEN||!conversationId)return;ws.send(JSON.stringify({v:1,type:'message',payload:{message_id:crypto.randomUUID(),conversation_id:conversationId,participant_id:participantId,device_id:deviceId,sent_at:new Date().toISOString(),content,content_type:'text'}}));input.value=''});
+document.querySelector('#export').addEventListener('click',async()=>{const messages=await allMessages();const data={format:'lan-pulse-export',version:1,exported_at:new Date().toISOString(),messages};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='lan-pulse-conversation.json';a.click();URL.revokeObjectURL(url)});
+document.querySelector('#import').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>25*1024*1024)throw new Error('Import file exceeds the 25 MB limit');const data=JSON.parse(await file.text());if(data.format!=='lan-pulse-export'||data.version!==1||!Array.isArray(data.messages))throw new Error('This is not a supported LAN Pulse export');const messages=data.messages;if(messages.length>10000)throw new Error('Import contains more than 10,000 messages');for(const m of messages){if(!m||typeof m.message_id!=='string'||typeof m.conversation_id!=='string'||typeof m.participant_id!=='string'||typeof m.device_id!=='string'||typeof m.content!=='string'||typeof m.sent_at!=='string')throw new Error('Import contains an invalid message');await saveMessage(m)}await showAllLocal();if(ws.readyState===WebSocket.OPEN)sendHistoryBatches(messages);notice.textContent='Imported '+messages.length+' messages. Original authors and device IDs were preserved.';notice.style.display='block'}catch(error){notice.textContent='Import failed: '+error.message;notice.style.display='block'}finally{e.target.value=''}});
+openDatabase().then(showAllLocal).catch(error=>{notice.textContent='Local history is unavailable: '+error.message;notice.style.display='block'});
 </script></body></html>""")
 
 
