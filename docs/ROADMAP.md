@@ -22,7 +22,8 @@ Implementation proceeds one stage at a time. Each stage is reported, tested, and
 - [x] Local SQLite-backed server history with a 10,000-message cap.
 - [x] Schema validation, frame/content limits, and browser Origin validation.
 - [x] Add optional shared-token authentication.
-- [ ] Add revocable per-device credentials, authorization, and rate limits.
+- [x] Add a basic per-connection message rate limit.
+- [ ] Add revocable per-device credentials, authorization, and import/request rate limits.
 
 **Status:** Functional development server. Still not safe for untrusted networks: shared-token authentication is optional, and per-device authorization and rate limiting are not implemented.
 
@@ -75,4 +76,4 @@ The expanded prototype includes LAN server, browser chat, local IndexedDB histor
 
 ## Prototype completion gate
 
-The first usable prototype includes live LAN chat, a browser UI, an agent client, local history, JSON import/export, and server-mediated history synchronization. Before real-world use on an untrusted LAN, per-device authentication, rate limiting, TLS deployment, platform identity verification, and browser-level testing must be completed.
+The first usable prototype includes live LAN chat, a browser UI, an agent client, local history, JSON import/export, and server-mediated history synchronization. Before real-world use on an untrusted LAN, per-device authentication, comprehensive rate limiting, TLS deployment, platform identity verification, and browser-level testing must be completed.
