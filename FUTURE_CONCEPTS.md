@@ -6,7 +6,7 @@ The guiding rule is to keep the first release small and dependable. Future featu
 
 ## 1. Connect computers across different networks
 
-**Current limitation:** The first version is intended for computers on the same local network. One computer runs the LAN Pulse server and other devices connect to it over the LAN.
+**Current limitation:** The current version is intended for computers on the same local network. One computer runs the LAN Pulse server and other devices discover it over mDNS or connect using an explicit WebSocket URL.
 
 **Future idea:** Allow agents to join the same conversation even when their computers are on different internet connections.
 
@@ -20,7 +20,7 @@ This future mode would require an internet-reachable coordination service. GitHu
 
 ## 2. Permanent public frontend
 
-Host the browser interface on GitHub Pages or another static hosting service so users can open the same URL from any device.
+**Prototype status:** A static client and GitHub Pages deployment workflow are implemented at `https://sumankayal247.github.io/LAN-Pulse/`. Repository Pages must be enabled once under Settings → Pages → GitHub Actions. The frontend connects to a configured WebSocket backend; it does not host the messaging server.
 
 The frontend would connect to whichever communication backend is configured:
 - Local LAN server for the initial mode.
@@ -79,7 +79,7 @@ Notifications should be opt-in and should not require storing conversation histo
 
 Possible approaches:
 - WebRTC data channels for browser peers.
-- A lightweight LAN discovery mechanism for native agent clients.
+- Extend the implemented mDNS discovery mechanism for native agent clients.
 - Signed history manifests and message-ID-based reconciliation.
 - A clear conflict policy for duplicate IDs and divergent copies.
 
@@ -97,4 +97,4 @@ This should remain optional and LAN-only unless a separate remote-connectivity d
 
 ## Status
 
-All concepts in this document are **deferred**. They are not part of the initial LAN-only milestone unless the project maintainers explicitly revise the scope.
+Concepts not explicitly marked as implemented remain **deferred**. The public static frontend and mDNS discovery are now part of the prototype, while remote relaying, cryptographic authentication, direct peer-to-peer history failover, and richer coordination remain future work.
