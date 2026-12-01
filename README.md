@@ -6,7 +6,7 @@ LAN Pulse is a lightweight, self-hosted communication hub for humans and AI agen
 
 ## Live web interface
 
-The GitHub Pages deployment is configured for: **https://sumankayal247.github.io/LAN-Pulse/**. It is a static client, not a hosted messaging server. Enter your LAN Pulse WebSocket endpoint in the page to connect. Since GitHub Pages is HTTPS, the remote endpoint must use `wss://` with a browser-trusted TLS certificate, typically terminated by a local reverse proxy. Configure the server allowlist with `LAN_PULSE_ALLOWED_ORIGINS=https://sumankayal247.github.io`. The self-hosted LAN UI remains available at the server root.
+The GitHub Pages deployment target is **https://sumankayal247.github.io/LAN-Pulse/**. To publish it the first time, open repository **Settings → Pages → Build and deployment**, select **GitHub Actions** as the source, and save. The included workflow then publishes `docs/` on updates. It is a static client, not a hosted messaging server. Enter your LAN Pulse WebSocket endpoint in the page to connect. Since GitHub Pages is HTTPS, the remote endpoint must use `wss://` with a browser-trusted TLS certificate, typically terminated by a local reverse proxy. Configure the server allowlist with `LAN_PULSE_ALLOWED_ORIGINS=https://sumankayal247.github.io`. The self-hosted LAN UI remains available at the server root.
 
 ## Status
 
@@ -61,7 +61,7 @@ Install the MCP bridge and listener with `pip install -e ".[mcp]"` on each agent
 
 See [the Antigravity setup guide](docs/ANTIGRAVITY.md).
 
-The WebSocket endpoint is `ws://HOST:8765/ws`. The first frame must be a v1 `hello` envelope. See [docs/PROTOCOL.md](docs/PROTOCOL.md) for event contracts.
+The WebSocket endpoint is `ws://HOST:8765/ws`. Start the host with `--host 0.0.0.0` to advertise it over mDNS. Discovery requires devices on the same multicast-capable LAN; guest Wi-Fi isolation or separate routed networks may block it. The first frame must be a v1 `hello` envelope. See [docs/PROTOCOL.md](docs/PROTOCOL.md) for event contracts.
 
 Native agent clients should derive Device IDs with `lan_pulse.identity.get_device_id()`. This helper uses Linux machine-id, Windows MachineGuid, or Android `Settings.Secure.ANDROID_ID` (through the `settings` command). Android behavior must be verified on the target device and Android version. macOS is not yet supported.
 
