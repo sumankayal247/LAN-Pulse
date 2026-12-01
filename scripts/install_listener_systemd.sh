@@ -23,9 +23,11 @@ config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/lan-pulse"
 unit_dir="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 mkdir -p "$config_dir" "$unit_dir"
 {
-  printf 'LAN_PULSE_URL=%q\n' "$server_url"
+  escaped_url=${server_url//\\/\\\\}; escaped_url=${escaped_url//\"/\\\"}
+  printf 'LAN_PULSE_URL="%s"\n' "$escaped_url"
   if [[ -n "$hook_command" ]]; then
-    printf 'LAN_PULSE_NOTIFY_COMMAND=%q\n' "$hook_command"
+    escaped_hook=${hook_command//\\/\\\\}; escaped_hook=${escaped_hook//\"/\\\"}
+    printf 'LAN_PULSE_NOTIFY_COMMAND="%s"\n' "$escaped_hook"
   fi
 } > "$config_dir/listener.env"
 chmod 600 "$config_dir/listener.env"
