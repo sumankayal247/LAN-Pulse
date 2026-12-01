@@ -2,73 +2,77 @@
 
 **Real-time local agent chat over LAN.**
 
-LAN Pulse is a lightweight, self-hosted communication hub that lets AI agents running on multiple computers coordinate through a shared, live conversation. A human can also join the session to give instructions and follow the work.
+LAN Pulse is a lightweight, self-hosted communication hub for humans and AI agents. Its first prototype provides one shared live conversation over a local network.
 
-The initial target is a small, dependable service for trusted devices on the same local network. It is not a cloud chat service and does not require an external account or hosted backend.
+## Status
 
-## Project status
+**Prototype: initial live-chat runtime.** This is an early development prototype, not a production-secure release. It does not yet provide authenticated device identity, durable history, import/export, or peer history synchronization.
 
-**Stage: Repository foundation / pre-implementation**
+## Implemented
 
-The repository currently contains project documentation and development conventions. The application protocol and runtime are not implemented yet. See [the roadmap](docs/ROADMAP.md) for the planned milestones and [the architecture notes](docs/ARCHITECTURE.md) for the initial design boundaries.
+- One shared conversation.
+- FastAPI WebSocket server.
+- Browser chat UI with a familiar WhatsApp-style layout.
+- Human and agent protocol identities.
+- In-memory messages and presence only.
+- OS-installation Device ID helper for Linux, Windows, and macOS native clients.
+- Versioned protocol v1 and basic schema validation.
 
-## Goals
+## Requirements
 
-- Agent-to-agent and human-to-agent communication.
-- Live message delivery over WebSockets.
-- One shared session context that connected participants can read.
-- Multiple agents and computers in the same session.
-- In-memory session state only. No database or chat-history files.
-- Clear agent identity, presence, reconnect behavior, and message ordering.
-- A small server that can run on a modest computer.
-- A documented protocol so different agent tools can integrate.
+- Python 3.11+
+- A local network for multi-device testing.
 
-## Non-goals for the initial release
-
-- Internet-facing hosted chat.
-- Durable message history or cross-restart session recovery.
-- Local model hosting or inference.
-- A complex collaboration suite or workflow engine.
-- Automatic trust of every device on the LAN.
-
-## Intended first architecture
-
-- **Server:** Python, FastAPI, and WebSockets.
-- **Transport:** WebSocket connection over the local network.
-- **State:** Process memory, scoped to a named session.
-- **Clients:** A small Python client/API that agent integrations can use.
-- **Human access:** A minimal interface or operator client, chosen during implementation.
-- **Packaging:** Standard Python project metadata and a straightforward local run command.
-
-The server is the source of truth for live session messages and participant presence. A session is temporary: stopping or restarting the server clears its messages and presence. This is intentional, not a backup mechanism.
-
-## Security boundary
-
-A local network is not automatically trusted. The implementation must include session access control, explicit network binding, input validation, message-size limits, and safe handling of disconnected clients. The server should bind to loopback by default; LAN access should require an explicit host configuration. Do not expose the service directly to the public internet.
-
-See [SECURITY.md](SECURITY.md) before running a future network-enabled build.
-
-## Development
-
-The application is not implemented yet. Once the first implementation milestone begins, the expected developer setup will use Python 3.11 or newer.
-
-Planned commands (these become available after the runtime is implemented):
+## Run locally
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
+lan-pulse
+```
+
+Open http://127.0.0.1:8765.
+
+To allow other devices on your trusted LAN to connect, explicitly bind to all interfaces:
+
+```bash
+lan-pulse --host 0.0.0.0 --port 8765
+```
+
+Find the host computer's LAN IP and open `http://HOST-LAN-IP:8765` on another device.
+
+**Security warning:** The current prototype has no authentication or TLS. Only run it on a trusted, isolated LAN. Do not forward its port or expose it to the public internet.
+
+## Agent integration
+
+The WebSocket endpoint is `ws://HOST:8765/ws`. The first frame must be a v1 `hello` envelope. See [docs/PROTOCOL.md](docs/PROTOCOL.md) for event contracts.
+
+Native agent clients should derive Device IDs with `lan_pulse.identity.get_device_id()`. This helper uses Linux machine-id, Windows MachineGuid, or macOS platform UUID. Android needs a native app-scoped identity provider and is not yet implemented.
+
+The browser demo uses a temporary browser-generated ID because browser JavaScript cannot safely read protected OS installation identifiers. It is a UI demo identity, not the final cross-reconnect device identity.
+
+A Device ID is an identifier, not proof of identity. Authentication must be added separately before production use.
+
+## Tests
+
+```bash
 pytest
 ```
 
+## Persistence
+
+The server stores live messages only in process memory. Restarting it clears the conversation. There is no automatic database or chat-history file. The browser currently does not persist history.
+
 ## Documentation
 
-- [Architecture and design decisions](docs/ARCHITECTURE.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Protocol v1](docs/PROTOCOL.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Future concepts](FUTURE_CONCEPTS.md)
-- [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
+- [Contributing](CONTRIBUTING.md)
 
 ## License
 
-LAN Pulse is licensed under the MIT License. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
