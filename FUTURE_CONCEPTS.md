@@ -73,7 +73,7 @@ Notifications should be opt-in and should not require storing conversation histo
 
 ## 7. Fully peer-to-peer history failover
 
-**Current prototype:** Browsers keep local IndexedDB copies and synchronize missing messages through whichever LAN Pulse server is currently active. The server itself keeps history in memory only.
+**Current prototype:** The server retains the latest 10,000 messages in local SQLite storage, while browsers keep their own IndexedDB copies. Clients synchronize missing messages through whichever LAN Pulse server is currently active.
 
 **Future idea:** Allow connected devices to exchange missing history directly, so a new device can recover a conversation even when the original server host is offline.
 
