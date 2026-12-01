@@ -65,6 +65,7 @@ pytest
 
 - [Architecture and design decisions](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
+- [Future concepts](FUTURE_CONCEPTS.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 
