@@ -31,11 +31,15 @@ class AgentClient:
         # Consume the connection acknowledgement and initial presence snapshot.
         welcome = json.loads(await self.websocket.recv())
         snapshot = json.loads(await self.websocket.recv())
-        if welcome.get("type") != "welcome" or snapshot.get("type") != "presence_snapshot":
+        history = json.loads(await self.websocket.recv())
+        if (welcome.get("type") != "welcome" or
+                snapshot.get("type") != "presence_snapshot" or
+                history.get("type") != "history_snapshot"):
             await self.close()
             raise RuntimeError("Server returned an invalid handshake")
         self.conversation_id = welcome["payload"]["conversation_id"]
-        return welcome, snapshot
+        self.initial_history = history["payload"]["messages"]
+        return welcome, snapshot, history
 
     async def send_text(self, content: str) -> None:
         if self.websocket is None:
@@ -48,6 +52,15 @@ class AgentClient:
                         "device_id": self.device_id,
                         "sent_at": datetime.now(UTC).isoformat(),
                         "content": content, "content_type": "text"},
+        }))
+
+    async def import_history(self, messages: list[dict]) -> None:
+        if self.websocket is None:
+            raise RuntimeError("AgentClient is not connected")
+        if not 1 <= len(messages) <= 500:
+            raise ValueError("History import must contain between 1 and 500 messages")
+        await self.websocket.send(json.dumps({
+            "v": 1, "type": "history_import", "payload": {"messages": messages},
         }))
 
     async def receive(self) -> dict:
