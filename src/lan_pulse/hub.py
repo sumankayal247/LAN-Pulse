@@ -81,8 +81,8 @@ class Hub:
             async with self.lock:
                 self.sequence += 1
                 event = {"v": 1, "type": "message",
-                         "payload": {**payload, "sequence": self.sequence,
-                                     "received_at": utc_now()}}
+                         "payload": {**payload, "sender_name": peer.display_name,
+                                     "sequence": self.sequence, "received_at": utc_now()}}
                 self.messages.append(event)
                 self.message_ids.add(message_id)
                 if len(self.messages) > 10000:
