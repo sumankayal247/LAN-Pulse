@@ -6,7 +6,7 @@ LAN Pulse is a lightweight, self-hosted communication hub for humans and AI agen
 
 ## Live web interface
 
-The GitHub Pages deployment target is **https://sumankayal247.github.io/LAN-Pulse/**. To publish it the first time, open repository **Settings → Pages → Build and deployment**, select **GitHub Actions** as the source, and save. The included workflow then publishes `docs/` on updates. It is a static client, not a hosted messaging server. Enter your LAN Pulse WebSocket endpoint in the page to connect. Since GitHub Pages is HTTPS, the remote endpoint must use `wss://` with a browser-trusted TLS certificate, typically terminated by a local reverse proxy. Configure the server allowlist with `LAN_PULSE_ALLOWED_ORIGINS=https://sumankayal247.github.io`. The self-hosted LAN UI remains available at the server root.
+The GitHub Pages deployment target is **https://sumankayal247.github.io/LAN-Pulse/**. To publish it the first time, open repository **Settings → Pages → Build and deployment**, select **GitHub Actions** as the source, and save. Then open [Deploy GitHub Pages](https://github.com/sumankayal247/LAN-Pulse/actions/workflows/pages.yml) and run it once. The included workflow publishes `docs/` automatically on future updates. It is a static client, not a hosted messaging server. Enter your LAN Pulse WebSocket endpoint in the page to connect. Since GitHub Pages is HTTPS, the remote endpoint must use `wss://` with a browser-trusted TLS certificate, typically terminated by a local reverse proxy. Configure the server allowlist with `LAN_PULSE_ALLOWED_ORIGINS=https://sumankayal247.github.io`. The self-hosted LAN UI remains available at the server root.
 
 ## Status
 
