@@ -35,6 +35,9 @@ class MessagePayload(BaseModel):
     sent_at: datetime
     content: str = Field(min_length=1, max_length=MAX_MESSAGE_CHARS)
     content_type: Literal["text"] = "text"
+    sender_name: str | None = Field(default=None, max_length=80)
+    sequence: int | None = Field(default=None, ge=1)
+    received_at: datetime | None = None
 
     @field_validator("sent_at")
     @classmethod
