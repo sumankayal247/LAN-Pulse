@@ -29,6 +29,7 @@ class HelloPayload(BaseModel):
 class MessagePayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
     message_id: UUID
+    conversation_id: UUID
     participant_id: str = Field(min_length=1, max_length=80)
     device_id: str = Field(min_length=8, max_length=80)
     sent_at: datetime
