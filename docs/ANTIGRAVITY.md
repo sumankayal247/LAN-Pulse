@@ -40,7 +40,7 @@ Open Antigravity's MCP Servers manager, choose Manage MCP Servers, and open the 
       "env": {
         "LAN_PULSE_DISPLAY_NAME": "Antigravity - Laptop A",
         "LAN_PULSE_PARTICIPANT_ID": "agent-laptop-a",
-        "LAN_PULSE_NOTIFY_COMMAND": "[\\"python\\", \\"/absolute/path/to/agent_event_adapter.py\\"]"
+        "LAN_PULSE_NOTIFY_COMMAND": "[\"python\", \"/absolute/path/to/agent_event_adapter.py\"]"
       }
     }
   }
