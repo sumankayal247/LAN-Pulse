@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import uuid4
@@ -49,10 +50,17 @@ class Hub:
             "v": 1, "type": "presence_snapshot",
             "payload": {"participants": [self.public_peer(item) for item in snapshot]},
         })
+        batches = self._split_history_batches(history)
         await websocket.send_json({
             "v": 1, "type": "history_snapshot",
-            "payload": {"conversation_id": self.conversation_id, "messages": history},
+            "payload": {"conversation_id": self.conversation_id,
+                        "total_messages": len(history), "batch_count": len(batches)},
         })
+        for index, batch in enumerate(batches):
+            await websocket.send_json({
+                "v": 1, "type": "history_batch",
+                "payload": {"batch_index": index, "messages": batch},
+            })
         await self.broadcast({
             "v": 1, "type": "presence_joined",
             "payload": self.public_peer(peer),
@@ -110,12 +118,29 @@ class Hub:
                     for event in removed:
                         self.message_ids.discard(event["payload"]["message_id"])
             if imported:
-                await self.broadcast({
-                    "v": 1, "type": "history_update",
-                    "payload": {"conversation_id": self.conversation_id,
-                                "messages": imported},
-                })
+                for batch in self._split_history_batches(imported):
+                    await self.broadcast({
+                        "v": 1, "type": "history_update",
+                        "payload": {"conversation_id": self.conversation_id,
+                                    "messages": batch},
+                    })
         return imported
+
+    @staticmethod
+    def _split_history_batches(events: list[dict], max_bytes: int = 12 * 1024) -> list[list[dict]]:
+        batches: list[list[dict]] = []
+        current: list[dict] = []
+        for event in events:
+            candidate = current + [event]
+            frame = {"v": 1, "type": "history_batch", "payload": {"messages": candidate}}
+            if current and len(json.dumps(frame).encode("utf-8")) > max_bytes:
+                batches.append(current)
+                current = [event]
+            else:
+                current = candidate
+        if current:
+            batches.append(current)
+        return batches
 
     async def broadcast(self, event: dict, exclude: str | None = None) -> None:
         async with self.lock:
