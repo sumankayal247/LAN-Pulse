@@ -48,12 +48,13 @@ Open http://127.0.0.1:8765.
 To allow other devices on your trusted LAN to connect, explicitly bind to all interfaces:
 
 ```bash
+export LAN_PULSE_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"  # optional shared access token
 lan-pulse --host 0.0.0.0 --port 8765
 ```
 
 Find the host computer's LAN IP and open `http://HOST-LAN-IP:8765` on another device.
 
-**Security warning:** The current prototype has no authentication or TLS. Only run it on a trusted, isolated LAN. Do not forward its port or expose it to the public internet.
+**Security warning:** Shared-token authentication is optional and disabled unless `LAN_PULSE_TOKEN` is set. The server itself does not terminate TLS. Use a trusted LAN; for the GitHub Pages client use a browser-trusted `wss://` reverse proxy. Never expose the unauthenticated server directly to the public internet.
 
 ## Antigravity and agent integration
 
