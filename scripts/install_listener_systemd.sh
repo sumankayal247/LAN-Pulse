@@ -29,6 +29,10 @@ mkdir -p "$config_dir" "$unit_dir"
     escaped_hook=${hook_command//\\/\\\\}; escaped_hook=${escaped_hook//\"/\\\"}
     printf 'LAN_PULSE_NOTIFY_COMMAND="%s"\n' "$escaped_hook"
   fi
+  if [[ -n "${LAN_PULSE_TOKEN:-}" ]]; then
+    escaped_token=${LAN_PULSE_TOKEN//\\/\\\\}; escaped_token=${escaped_token//\"/\\\"}
+    printf 'LAN_PULSE_TOKEN="%s"\n' "$escaped_token"
+  fi
 } > "$config_dir/listener.env"
 chmod 600 "$config_dir/listener.env"
 
