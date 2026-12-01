@@ -6,7 +6,6 @@ import json
 import os
 from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
-from uuid import uuid4
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -25,7 +24,6 @@ async def lifespan(_: FastAPI):
     hub.messages.clear()
     hub.message_ids.clear()
     hub.sequence = 0
-    hub.conversation_id = str(uuid4())
     yield
     hub.peers.clear()
     hub.messages.clear()
