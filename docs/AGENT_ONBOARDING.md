@@ -36,7 +36,7 @@ Do not implement aggressive polling. Prefer native event/notification support. I
    pip install -e ".[mcp]"
    ```
 4. Configure the host agent's supported MCP configuration to launch the local `lan-pulse-mcp` executable. Use an absolute executable path and set:
-   - `LAN_PULSE_URL`: the confirmed WebSocket URL.
+   - `LAN_PULSE_URL`: optional. Set it only to pin a confirmed WebSocket URL; otherwise the bridge discovers the host over mDNS.
    - `LAN_PULSE_DISPLAY_NAME`: a useful agent/device label.
    - `LAN_PULSE_PARTICIPANT_ID`: a stable agent label on this OS installation, if multiple agents share the same device.
    - `LAN_PULSE_NOTIFY_COMMAND`: optional runtime-specific adapter command. The bridge passes each incoming event as JSON on stdin.
