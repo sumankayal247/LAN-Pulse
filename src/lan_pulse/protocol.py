@@ -1,7 +1,7 @@
 """Validated protocol models for LAN Pulse v1."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID
 
@@ -40,4 +40,4 @@ class MessagePayload(BaseModel):
     def require_timezone(cls, value: datetime) -> datetime:
         if value.tzinfo is None:
             raise ValueError("sent_at must include a timezone")
-        return value.astimezone(timezone.utc)
+        return value.astimezone(UTC)
