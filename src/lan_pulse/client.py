@@ -41,6 +41,7 @@ class AgentClient:
             else:
                 self.pending_events.append(event)
         self.conversation_id = welcome["payload"]["conversation_id"]
+        self.initial_presence = snapshot["payload"]["participants"]
         history = None
         while history is None:
             event = json.loads(await self.websocket.recv())
@@ -61,22 +62,24 @@ class AgentClient:
         self.initial_history = history_messages
         return welcome, snapshot, history
 
-    async def send_text(self, content: str) -> None:
+    async def send_text(self, content: str) -> str:
         if self.websocket is None:
             raise RuntimeError("AgentClient is not connected")
         if not content or len(content.encode("utf-8")) > 8 * 1024:
             raise ValueError("Message must be non-empty and no larger than 8 KiB UTF-8")
         if any(ord(char) < 32 and char not in "\n\r\t" for char in content):
             raise ValueError("Message contains unsupported control characters")
+        message_id = str(uuid4())
         await self.websocket.send(json.dumps({
             "v": 1, "type": "message",
-            "payload": {"message_id": str(uuid4()),
+            "payload": {"message_id": message_id,
                         "conversation_id": self.conversation_id,
                         "participant_id": self.participant_id,
                         "device_id": self.device_id,
                         "sent_at": datetime.now(UTC).isoformat(),
                         "content": content, "content_type": "text"},
         }, ensure_ascii=False))
+        return message_id
 
     async def import_history(self, messages: list[dict]) -> None:
         if self.websocket is None:
