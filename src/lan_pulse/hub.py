@@ -3,14 +3,15 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from fastapi import WebSocket
+from starlette.websockets import WebSocketDisconnect
 
 
 def utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 @dataclass
@@ -91,7 +92,7 @@ class Hub:
         for peer in peers:
             try:
                 await peer.websocket.send_json(event)
-            except Exception:
+            except (WebSocketDisconnect, RuntimeError):
                 stale.append(peer)
         for peer in stale:
             await self.disconnect(peer)
