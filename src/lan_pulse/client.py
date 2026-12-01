@@ -19,6 +19,8 @@ class AgentClient:
         self.websocket = None
         self.conversation_id: str | None = None
         self.pending_events: list[dict] = []
+        self.initial_history: list[dict] = []
+        self.initial_presence: list[dict] = []
 
     async def connect(self):
         self.websocket = await connect(self.url, max_size=self.max_size)
