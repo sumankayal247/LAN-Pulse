@@ -22,6 +22,8 @@ async def lifespan(_: FastAPI):
     yield
     hub.peers.clear()
     hub.messages.clear()
+    hub.message_ids.clear()
+    hub.sequence = 0
 
 
 app = FastAPI(title="LAN Pulse", version="0.1.0", lifespan=lifespan)
