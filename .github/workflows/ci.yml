@@ -25,6 +25,8 @@ jobs:
         run: pytest -q
       - name: Lint
         run: ruff check .
+      - name: Validate Linux startup installer
+        run: bash -n scripts/install_listener_systemd.sh
       - name: Check browser JavaScript syntax
         run: |
           python scripts/check_ui_js.py
