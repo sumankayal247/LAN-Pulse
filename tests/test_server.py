@@ -44,7 +44,7 @@ def test_websocket_handshake_and_message_broadcast():
 
 def test_sender_cannot_claim_another_device():
     with TestClient(app) as client, client.websocket_connect("/ws") as websocket:
-        conversation_id = handshake(websocket)
+        conversation_id, _ = handshake(websocket)
         websocket.send_json({
             "v": 1, "type": "message",
             "payload": {"message_id": "c7d8f1c0-83d4-4ef4-bb3b-9f5a4cb1f312",
@@ -102,7 +102,7 @@ def test_new_peer_receives_current_in_memory_history():
 def test_imported_history_is_broadcast_and_preserves_authorship():
     with TestClient(app) as client:
         with client.websocket_connect("/ws") as importer:
-            conversation_id, _ = handshake(importer)
+            handshake(importer)
             with client.websocket_connect("/ws") as observer:
                 handshake(observer, "dev_observer1", "agent-observer", "Observer")
                 imported = {
