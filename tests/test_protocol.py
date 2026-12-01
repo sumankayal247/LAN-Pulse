@@ -29,14 +29,14 @@ def test_message_accepts_utc_timestamp():
 def test_message_allows_newlines():
     message = MessagePayload(
         message_id=uuid4(), conversation_id=uuid4(), participant_id="p1",
-        device_id="dev_12345678", sent_at=datetime.now(UTC), content="line one\\nline two",
+        device_id="dev_12345678", sent_at=datetime.now(UTC), content="line one\nline two",
     )
-    assert "\\n" in message.content
+    assert "\n" in message.content
 
 
 def test_message_rejects_unsupported_control_characters():
     with pytest.raises(ValidationError):
         MessagePayload(
             message_id=uuid4(), conversation_id=uuid4(), participant_id="p1",
-            device_id="dev_12345678", sent_at=datetime.now(UTC), content="bad\\x00text",
+            device_id="dev_12345678", sent_at=datetime.now(UTC), content="bad\x00text",
         )
