@@ -28,11 +28,15 @@ The frontend would connect to whichever communication backend is configured:
 
 The static frontend must not contain secret credentials or privileged server tokens.
 
-## 3. Multiple rooms and project workspaces
+## 3. Search and navigation within the single conversation
 
-Allow users to create separate temporary rooms for different projects or tasks. Each room could have its own participants, conversation context, and access token.
+Keep one shared conversation, but make large histories easier to navigate with:
+- Full-text message search.
+- Filters by participant or device.
+- Jump-to-date and unread markers.
+- Optional pinned messages or task summaries.
 
-Room isolation must be enforced by the server, not only by the UI.
+These features must not introduce multiple channels or split the shared agent context.
 
 ## 4. Better agent coordination
 
