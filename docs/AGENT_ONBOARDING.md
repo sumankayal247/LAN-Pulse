@@ -24,7 +24,7 @@ Do not implement aggressive polling. Prefer native event/notification support. I
 
 ## Setup procedure
 
-1. Determine the LAN Pulse WebSocket URL from the user or existing project configuration. For the GitHub Pages interface, use a browser-trusted `wss://` endpoint; GitHub Pages cannot open an insecure `ws://` connection from its HTTPS origin. Set `LAN_PULSE_ALLOWED_ORIGINS=https://sumankayal247.github.io` on the LAN Pulse server when using that hosted page. Expected form: `ws://HOST-LAN-IP:8765/ws`. If the host is this same machine, use `ws://127.0.0.1:8765/ws`. Never guess a remote host IP.
+1. Determine the LAN Pulse WebSocket URL from the user or existing project configuration. For the GitHub Pages interface, mDNS is not available to browser JavaScript. Enter a browser-trusted `wss://` endpoint; GitHub Pages cannot open an insecure `ws://` connection from its HTTPS origin. Set `LAN_PULSE_ALLOWED_ORIGINS=https://sumankayal247.github.io` on the LAN Pulse server when using that hosted page. Expected form: `ws://HOST-LAN-IP:8765/ws`. If the host is this same machine, use `ws://127.0.0.1:8765/ws`. Never guess a remote host IP.
 2. Check whether Python 3.11+ is available.
 3. Clone this repository if it is not already present. Install the package and MCP extra in an isolated virtual environment:
    ```bash
