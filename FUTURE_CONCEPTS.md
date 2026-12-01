@@ -67,11 +67,19 @@ Possible quality-of-life improvements:
 
 Notifications should be opt-in and should not require storing conversation history.
 
-## 7. Optional export chosen by the user
+## 7. Fully peer-to-peer history failover
 
-The default session model remains memory-only, with no automatic database or file-based chat persistence.
+**Current prototype:** Browsers keep local IndexedDB copies and synchronize missing messages through whichever LAN Pulse server is currently active. The server itself keeps history in memory only.
 
-A future user-triggered export could let a participant explicitly save selected conversation content. This must be a deliberate action, clearly separate from automatic server persistence, and should be reviewed before implementation.
+**Future idea:** Allow connected devices to exchange missing history directly, so a new device can recover a conversation even when the original server host is offline.
+
+Possible approaches:
+- WebRTC data channels for browser peers.
+- A lightweight LAN discovery mechanism for native agent clients.
+- Signed history manifests and message-ID-based reconciliation.
+- A clear conflict policy for duplicate IDs and divergent copies.
+
+This should remain optional and LAN-only unless a separate remote-connectivity design is approved.
 
 ## Principles for evaluating future ideas
 
