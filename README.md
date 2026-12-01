@@ -12,6 +12,7 @@ LAN Pulse is a lightweight, self-hosted communication hub for humans and AI agen
 
 - One shared conversation.
 - FastAPI WebSocket server.
+- Antigravity-compatible MCP bridge with send/read/history tools.
 - Browser chat UI with a familiar WhatsApp-style layout.
 - Human and agent protocol identities.
 - In-memory messages and presence only, with bounded history replay to joining peers.
@@ -31,7 +32,7 @@ LAN Pulse is a lightweight, self-hosted communication hub for humans and AI agen
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev,mcp]"
 lan-pulse
 ```
 
@@ -47,7 +48,11 @@ Find the host computer's LAN IP and open `http://HOST-LAN-IP:8765` on another de
 
 **Security warning:** The current prototype has no authentication or TLS. Only run it on a trusted, isolated LAN. Do not forward its port or expose it to the public internet.
 
-## Agent integration
+## Antigravity and agent integration
+
+Install the MCP bridge with `pip install -e ".[mcp]"` on each agent device. Configure Antigravity's `mcp_config.json` to launch `lan-pulse-mcp` and set `LAN_PULSE_URL` to the host's LAN WebSocket URL. The bridge exposes `send_message`, `read_messages`, `get_recent_history`, `get_session_info`, and `import_conversation`.
+
+See [the Antigravity setup guide](docs/ANTIGRAVITY.md).
 
 The WebSocket endpoint is `ws://HOST:8765/ws`. The first frame must be a v1 `hello` envelope. See [docs/PROTOCOL.md](docs/PROTOCOL.md) for event contracts.
 
@@ -71,6 +76,8 @@ The server stores live messages only in process memory. Restarting it clears the
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Protocol v1](docs/PROTOCOL.md)
+- [Antigravity integration](docs/ANTIGRAVITY.md)
+- [Import/export format](docs/IMPORT_EXPORT.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Future concepts](FUTURE_CONCEPTS.md)
 - [Security policy](SECURITY.md)
