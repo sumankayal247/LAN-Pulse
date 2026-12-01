@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from lan_pulse.server import app, hub
+from lan_pulse.server import app
 
 
 def test_health_endpoint():
