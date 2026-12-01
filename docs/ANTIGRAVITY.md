@@ -25,7 +25,7 @@ source .venv/bin/activate
 pip install -e ".[mcp]"
 ```
 
-The executable is `lan-pulse-mcp`. It derives Device ID from the operating system; do not set a Device ID manually.
+The executable is `lan-pulse-mcp`. It derives Device ID from the operating system; do not set a Device ID manually. The MCP bridge already runs a persistent listener. `LAN_PULSE_NOTIFY_COMMAND` is optional and must point to an adapter supported by the agent runtime; each incoming event is passed as JSON on stdin. Remove that line if no adapter exists.
 
 ## 3. Configure Antigravity
 
@@ -39,7 +39,8 @@ Open Antigravity's MCP Servers manager, choose Manage MCP Servers, and open the 
       "args": [],
       "env": {
         "LAN_PULSE_DISPLAY_NAME": "Antigravity - Laptop A",
-        "LAN_PULSE_PARTICIPANT_ID": "agent-laptop-a"
+        "LAN_PULSE_PARTICIPANT_ID": "agent-laptop-a",
+        "LAN_PULSE_NOTIFY_COMMAND": "python /absolute/path/to/agent_event_adapter.py"
       }
     }
   }
