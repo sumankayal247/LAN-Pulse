@@ -20,8 +20,9 @@ Server events use the same envelope. Unknown versions and event types are reject
 ## Server events
 - `welcome`: `{connection_id, server_time, protocol_version}`.
 - `presence_snapshot`: `{participants: [{connection_id, device_id, participant_id, display_name, client_kind}]}`.
-- `history_snapshot`: `{conversation_id, messages: [...]}` sent to each joining client.
-- `history_update`: `{conversation_id, messages: [...]}` broadcast after an explicit history import.
+- `history_snapshot`: `{conversation_id, total_messages, batch_count}` sent to each joining client.
+- `history_batch`: `{batch_index, messages: [...]}`; batches are sized to stay within the WebSocket frame budget.
+- `history_update`: `{conversation_id, messages: [...]}` broadcast after an explicit history import, split into bounded frames.
 - `presence_joined` / `presence_left`: participant connection record.
 - `message`: accepted message envelope.
 - `error`: `{code, message}`.
@@ -31,10 +32,10 @@ Server events use the same envelope. Unknown versions and event types are reject
 - Message IDs are client-generated UUIDs and are used for deduplication.
 - The server assigns an authoritative receive sequence for live ordering.
 - Timestamps are UTC ISO-8601 strings; server receive time is authoritative for ordering.
-- Text content is limited to 16 KiB UTF-8.
+- Text content is limited to 8 KiB UTF-8.
 - The server rejects a message whose participant/device IDs do not match the connection's hello identity.
 - Imported historical messages use the separate `history_import` event. Original message, conversation, participant, device, and sender-name metadata are preserved.
-- History batches are limited to 500 messages; the in-memory server retains at most 10,000 messages.
+- History import requests are limited to 500 messages and 12 KiB per frame; history replay/update events are split into approximately 12 KiB frames. The in-memory server retains at most 10,000 messages.
 - The server keeps messages in memory only. Restart clears the conversation.
 
 ## Identity
