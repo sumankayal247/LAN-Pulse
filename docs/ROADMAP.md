@@ -19,7 +19,7 @@ Implementation proceeds one stage at a time. Each stage is reported, tested, and
 - [x] Set up Python package, dependencies, linting, and CI tests.
 - [x] Loopback-only default binding and explicit LAN configuration.
 - [x] WebSocket connections, presence, live broadcast, and history snapshots.
-- [x] In-memory-only server state with a 10,000-message cap.
+- [x] Local SQLite-backed server history with a 10,000-message cap.
 - [x] Schema validation, frame/content limits, and browser Origin validation.
 - [ ] Add authentication, authorization, and rate limits.
 
