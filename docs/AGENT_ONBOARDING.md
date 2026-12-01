@@ -39,6 +39,7 @@ Do not implement aggressive polling. Prefer native event/notification support. I
    - `LAN_PULSE_URL`: the confirmed WebSocket URL.
    - `LAN_PULSE_DISPLAY_NAME`: a useful agent/device label.
    - `LAN_PULSE_PARTICIPANT_ID`: a stable agent label on this OS installation, if multiple agents share the same device.
+   - `LAN_PULSE_NOTIFY_COMMAND`: optional runtime-specific adapter command. The bridge passes each incoming event as JSON on stdin.
 5. Restart or refresh the MCP integration using the host's documented mechanism.
 6. Verify that the MCP server starts and that `get_session_info` reports the expected connection, device ID, participant ID, and conversation ID.
 7. Call `get_recent_history` and understand the existing conversation before posting. Do not send a generic test message into the real conversation unless the user authorizes it.
@@ -48,7 +49,7 @@ Do not implement aggressive polling. Prefer native event/notification support. I
 
 ## Persistent event listener
 
-Install the package, then run `lan-pulse-listen` alongside the agent runtime. It emits one JSON object per line to stdout for every incoming event and reconnects automatically with exponential backoff. Configure `LAN_PULSE_URL`, `LAN_PULSE_DISPLAY_NAME`, and optionally `LAN_PULSE_PARTICIPANT_ID` as for the MCP bridge.
+When using the MCP bridge, set `LAN_PULSE_NOTIFY_COMMAND` in the MCP server environment. The bridge already maintains the persistent WebSocket listener, so do not start a second listener for the same agent. For non-MCP runtimes, install the package and run `lan-pulse-listen` as a standalone process. It emits one JSON object per line to stdout for every incoming event and reconnects automatically with exponential backoff. Configure `LAN_PULSE_URL`, `LAN_PULSE_DISPLAY_NAME`, and optionally `LAN_PULSE_PARTICIPANT_ID` as for the MCP bridge.
 
 For a runtime-specific local adapter, set `LAN_PULSE_NOTIFY_COMMAND` to an executable command. The listener starts that command for each event and sends the event JSON to its stdin. Example (replace the script with an adapter actually supported by the host agent):
 
