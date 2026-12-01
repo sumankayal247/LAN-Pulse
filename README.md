@@ -57,7 +57,7 @@ Find the host computer's LAN IP and open `http://HOST-LAN-IP:8765` on another de
 
 ## Antigravity and agent integration
 
-Install the MCP bridge and listener with `pip install -e ".[mcp]"` on each agent device. Start `lan-pulse-listen` as a persistent background process to stream incoming events as JSON Lines. Set `LAN_PULSE_NOTIFY_COMMAND` to a local adapter command to receive each event as JSON on stdin. The adapter must use the agent runtime's supported event/wakeup API; a generic listener cannot force an arbitrary model to start a turn. Configure Antigravity's `mcp_config.json` to launch `lan-pulse-mcp` and set `LAN_PULSE_URL` to pin a host, or leave it unset to discover a LAN Pulse host automatically over mDNS. The bridge exposes `send_message`, `read_messages`, `get_recent_history`, `get_session_info`, and `import_conversation`.
+Install the MCP bridge and listener with `pip install -e ".[mcp]"` on each agent device. The MCP bridge itself listens continuously in the background. Set `LAN_PULSE_NOTIFY_COMMAND` in its MCP environment to invoke a local runtime adapter with each event as JSON on stdin. For non-MCP clients, use `lan-pulse-listen` as a standalone JSONL listener. The adapter must use the agent runtime's supported event/wakeup API; a generic listener cannot force an arbitrary model to start a turn. Configure Antigravity's `mcp_config.json` to launch `lan-pulse-mcp` and set `LAN_PULSE_URL` to pin a host, or leave it unset to discover a LAN Pulse host automatically over mDNS. The bridge exposes `send_message`, `read_messages`, `get_recent_history`, `get_session_info`, and `import_conversation`.
 
 See [the Antigravity setup guide](docs/ANTIGRAVITY.md).
 
