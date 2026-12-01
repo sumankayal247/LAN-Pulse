@@ -52,7 +52,11 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
     peer = None
     origin = websocket.headers.get("origin")
     host = websocket.headers.get("host")
-    allowed_origins = {item.strip().rstrip("/") for item in os.getenv("LAN_PULSE_ALLOWED_ORIGINS", "").split(",") if item.strip()}
+    allowed_origins = {
+        item.strip().rstrip("/")
+        for item in os.getenv("LAN_PULSE_ALLOWED_ORIGINS", "").split(",")
+        if item.strip()
+    }
     same_origin = bool(origin and host and urlsplit(origin).netloc == host)
     configured_origin = bool(origin and origin.rstrip("/") in allowed_origins)
     if origin and not (same_origin or configured_origin):
