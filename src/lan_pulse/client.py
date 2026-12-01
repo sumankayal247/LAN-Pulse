@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -15,6 +16,7 @@ class AgentClient:
                  display_name: str, max_size: int = 20 * 1024) -> None:
         self.url = url
         self.auto_discover = url is None
+        self.auth_token = os.getenv("LAN_PULSE_TOKEN")
         self.device_id = device_id
         self.participant_id = participant_id
         self.display_name = display_name
@@ -37,7 +39,7 @@ class AgentClient:
             "payload": {"device_id": self.device_id,
                         "participant_id": self.participant_id,
                         "display_name": self.display_name,
-                        "client_kind": "agent"},
+                        "client_kind": "agent", "auth_token": self.auth_token},
         }, ensure_ascii=False))
         # Consume the connection acknowledgement and initial presence snapshot.
         welcome = None
