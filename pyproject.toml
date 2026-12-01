@@ -21,7 +21,8 @@ mcp = ["mcp>=2,<3"]
 
 [project.scripts]
 lan-pulse = "lan_pulse.server:main"
-lan-pulse-mcp = "lan_pulse.mcp_bridge:main"\nlan-pulse-listen = "lan_pulse.listener:main"
+lan-pulse-mcp = "lan_pulse.mcp_bridge:main"
+lan-pulse-listen = "lan_pulse.listener:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/lan_pulse"]
