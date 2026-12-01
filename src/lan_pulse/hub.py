@@ -29,6 +29,8 @@ class Hub:
         self.messages: list[dict] = []
         self.sequence = 0
         self.lock = asyncio.Lock()
+        self.publish_lock = asyncio.Lock()
+        self.message_ids: set[str] = set()
 
     async def connect(self, websocket: WebSocket, identity: dict) -> Peer:
         peer = Peer(websocket=websocket, connection_id=str(uuid4()), **identity)
@@ -65,14 +67,22 @@ class Hub:
         })
 
     async def publish_message(self, peer: Peer, payload: dict) -> dict:
-        async with self.lock:
-            self.sequence += 1
-            event = {"v": 1, "type": "message",
-                     "payload": {**payload, "sequence": self.sequence,
-                                 "received_at": utc_now()}}
-            self.messages.append(event)
-        await self.broadcast(event)
-        return event
+        async with self.publish_lock:
+            message_id = str(payload["message_id"])
+            if message_id in self.message_ids:
+                raise ValueError("Duplicate message ID")
+            async with self.lock:
+                self.sequence += 1
+                event = {"v": 1, "type": "message",
+                         "payload": {**payload, "sequence": self.sequence,
+                                     "received_at": utc_now()}}
+                self.messages.append(event)
+                self.message_ids.add(message_id)
+                if len(self.messages) > 10000:
+                    removed = self.messages.pop(0)
+                    self.message_ids.discard(removed["payload"]["message_id"])
+            await self.broadcast(event)
+            return event
 
     async def broadcast(self, event: dict, exclude: str | None = None) -> None:
         async with self.lock:
