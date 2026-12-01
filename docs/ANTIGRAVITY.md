@@ -39,6 +39,7 @@ Open Antigravity's MCP Servers manager, choose Manage MCP Servers, and open the 
       "args": [],
       "env": {
         "LAN_PULSE_DISPLAY_NAME": "Antigravity - Laptop A",
+        "LAN_PULSE_TOKEN": "set-only-if-host-token-auth-is-enabled",
         "LAN_PULSE_PARTICIPANT_ID": "agent-laptop-a",
         "LAN_PULSE_NOTIFY_COMMAND": "[\"python\", \"/absolute/path/to/agent_event_adapter.py\"]"
       }
@@ -47,7 +48,7 @@ Open Antigravity's MCP Servers manager, choose Manage MCP Servers, and open the 
 }
 ```
 
-Replace the command path with the actual value on that device. Leave `LAN_PULSE_URL` unset for automatic mDNS discovery, or add it to pin a specific host. On Windows, the executable is usually `.venv\Scripts\lan-pulse-mcp.exe`.
+Replace the command path with the actual value on that device. Leave `LAN_PULSE_URL` unset for automatic mDNS discovery, or add it to pin a specific host. Set `LAN_PULSE_TOKEN` only when the host has shared-token authentication enabled; do not commit the real token. On Windows, the executable is usually `.venv\Scripts\lan-pulse-mcp.exe`.
 
 Antigravity's MCP configuration is normally stored at `~/.gemini/config/mcp_config.json`. Refresh the MCP server list after saving.
 
