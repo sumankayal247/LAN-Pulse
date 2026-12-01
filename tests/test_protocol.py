@@ -15,7 +15,7 @@ def test_valid_hello():
 
 def test_message_requires_timezone():
     with pytest.raises(ValidationError):
-        MessagePayload(message_id=uuid4(), participant_id="p1", device_id="dev_12345678",
+        MessagePayload(message_id=uuid4(), conversation_id=uuid4(), participant_id="p1", device_id="dev_12345678",
                        sent_at=datetime(2026, 1, 1), content="hello")
 
 
