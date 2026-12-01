@@ -1,0 +1,115 @@
+"""Persistent LAN Pulse listener with an optional agent-runtime event hook.
+
+The listener is transport/runtime neutral: it emits one JSON event per line to
+stdout and can invoke a configured local command with the event JSON on stdin.
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import logging
+import os
+import shlex
+import sys
+from typing import Any
+
+from websockets.exceptions import WebSocketException
+
+from .client import AgentClient
+from .identity import get_device_id
+
+logger = logging.getLogger("lan_pulse.listener")
+
+
+async def dispatch_event(event: dict[str, Any], command: list[str] | None) -> None:
+    encoded = json.dumps(event, ensure_ascii=False)
+    print(encoded, flush=True)
+    if not command:
+        return
+    process = await asyncio.create_subprocess_exec(
+        *command,
+        stdin=asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.DEVNULL,
+        stderr=None,
+    )
+    try:
+        await asyncio.wait_for(
+            process.communicate(encoded.encode("utf-8")),
+            timeout=float(os.getenv("LAN_PULSE_HOOK_TIMEOUT", "10")),
+        )
+    except TimeoutError:
+        process.kill()
+        await process.wait()
+        logger.warning("Agent event hook timed out")
+
+
+async def run_listener(url: str, hook_command: list[str] | None) -> None:
+    device_id = get_device_id()
+    client = AgentClient(
+        url=url,
+        device_id=device_id,
+        participant_id=os.getenv("LAN_PULSE_PARTICIPANT_ID", f"agent-{device_id[-12:]}"),
+        display_name=os.getenv("LAN_PULSE_DISPLAY_NAME", "LAN Pulse Agent"),
+    )
+    delay = 1.0
+    try:
+        while True:
+            try:
+                welcome, presence, history = await client.connect()
+                await dispatch_event({
+                    "type": "connection_established",
+                    "payload": {
+                        "conversation_id": welcome["payload"]["conversation_id"],
+                        "participants": presence["payload"]["participants"],
+                        "history": history["payload"]["messages"],
+                    },
+                }, hook_command)
+                delay = 1.0
+                while True:
+                    event = await client.receive()
+                    await dispatch_event(event, hook_command)
+            except asyncio.CancelledError:
+                raise
+            except (WebSocketException, OSError, RuntimeError, ValueError, TimeoutError) as exc:
+                logger.warning("LAN Pulse disconnected: %s", exc)
+                await dispatch_event({
+                    "type": "connection_lost",
+                    "payload": {"message": str(exc)},
+                }, hook_command)
+                await client.close()
+                await asyncio.sleep(delay)
+                delay = min(delay * 2, 30.0)
+    finally:
+        await client.close()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Continuously listen for LAN Pulse events and notify a local agent adapter."
+    )
+    parser.add_argument(
+        "--url",
+        default=os.getenv("LAN_PULSE_URL", "ws://127.0.0.1:8765/ws"),
+        help="LAN Pulse WebSocket URL (or set LAN_PULSE_URL).",
+    )
+    parser.add_argument(
+        "--hook",
+        default=os.getenv("LAN_PULSE_NOTIFY_COMMAND"),
+        help="Local command to receive each event as JSON on stdin.",
+    )
+    args = parser.parse_args()
+    hook = shlex.split(args.hook) if args.hook else None
+    logging.basicConfig(
+        level=os.getenv("LAN_PULSE_LOG_LEVEL", "INFO"),
+        stream=sys.stderr,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
+    try:
+        asyncio.run(run_listener(args.url, hook))
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()
