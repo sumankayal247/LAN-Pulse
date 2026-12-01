@@ -22,30 +22,35 @@ from .identity import get_device_id
 logger = logging.getLogger("lan_pulse.listener")
 
 
-async def dispatch_event(event: dict[str, Any], command: list[str] | None) -> None:
-    encoded = json.dumps(event, ensure_ascii=False)
-    print(encoded, flush=True)
+async def invoke_agent_hook(event: dict[str, Any], command: list[str] | None) -> None:
     if not command:
         return
-    process = await asyncio.create_subprocess_exec(
-        *command,
-        stdin=asyncio.subprocess.PIPE,
-        stdout=asyncio.subprocess.DEVNULL,
-        stderr=None,
-    )
+    encoded = json.dumps(event, ensure_ascii=False)
     try:
-        await asyncio.wait_for(
-            process.communicate(encoded.encode("utf-8")),
-            timeout=float(os.getenv("LAN_PULSE_HOOK_TIMEOUT", "10")),
+        process = await asyncio.create_subprocess_exec(
+            *command,
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.DEVNULL,
+            stderr=None,
         )
-        if process.returncode:
-            logger.warning("Agent event hook exited with status %s", process.returncode)
-    except TimeoutError:
-        process.kill()
-        await process.wait()
-        logger.warning("Agent event hook timed out")
+        try:
+            await asyncio.wait_for(
+                process.communicate(encoded.encode("utf-8")),
+                timeout=float(os.getenv("LAN_PULSE_HOOK_TIMEOUT", "10")),
+            )
+            if process.returncode:
+                logger.warning("Agent event hook exited with status %s", process.returncode)
+        except TimeoutError:
+            process.kill()
+            await process.wait()
+            logger.warning("Agent event hook timed out")
     except OSError:
         logger.exception("Could not start the configured agent event hook")
+
+
+async def dispatch_event(event: dict[str, Any], command: list[str] | None) -> None:
+    print(json.dumps(event, ensure_ascii=False), flush=True)
+    await invoke_agent_hook(event, command)
 
 
 async def run_listener(url: str | None, hook_command: list[str] | None) -> None:
