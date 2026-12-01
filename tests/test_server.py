@@ -15,6 +15,12 @@ def handshake(websocket, device_id="dev_testdevice1", participant_id="agent-test
     assert websocket.receive_json()["type"] == "presence_snapshot"
     history = websocket.receive_json()
     assert history["type"] == "history_snapshot"
+    messages = []
+    for _ in range(history["payload"]["batch_count"]):
+        batch = websocket.receive_json()
+        assert batch["type"] == "history_batch"
+        messages.extend(batch["payload"]["messages"])
+    history["payload"]["messages"] = messages
     return welcome["payload"]["conversation_id"], history
 
 
