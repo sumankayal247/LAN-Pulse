@@ -39,6 +39,23 @@ def queue_event(state: BridgeState, event: dict[str, Any]) -> None:
 
 async def listen_for_events(state: BridgeState) -> None:
     while True:
+        if state.client.websocket is None:
+            try:
+                welcome, _, _ = await state.client.connect()
+                queue_event(state, {
+                    "type": "connection_established",
+                    "payload": {
+                        "conversation_id": welcome["payload"]["conversation_id"],
+                        "history_messages": len(state.client.initial_history),
+                    },
+                })
+            except asyncio.CancelledError:
+                raise
+            except (WebSocketException, OSError, RuntimeError, ValueError, TimeoutError) as exc:
+                logger.warning("Waiting for LAN Pulse server: %s", exc)
+                await state.client.close()
+                await asyncio.sleep(2)
+                continue
         try:
             event = await state.client.receive()
             queue_event(state, event)
@@ -48,21 +65,6 @@ async def listen_for_events(state: BridgeState) -> None:
             logger.warning("LAN Pulse connection lost: %s", exc)
             queue_event(state, {"type": "connection_lost", "payload": {"message": str(exc)}})
             await state.client.close()
-            while True:
-                try:
-                    await asyncio.sleep(2)
-                    welcome, _, _ = await state.client.connect()
-                    queue_event(state, {
-                        "type": "reconnected",
-                        "payload": {"conversation_id": welcome["payload"]["conversation_id"]},
-                    })
-                    for message in state.client.initial_history:
-                        queue_event(state, {"type": "message", "payload": message})
-                    break
-                except asyncio.CancelledError:
-                    raise
-                except (WebSocketException, OSError, RuntimeError, ValueError, TimeoutError) as reconnect_error:
-                    logger.warning("LAN Pulse reconnect failed: %s", reconnect_error)
 
 
 @asynccontextmanager
@@ -75,14 +77,6 @@ async def app_lifespan(_: MCPServer) -> AsyncIterator[BridgeState]:
         participant_id=participant_id,
         display_name=os.getenv("LAN_PULSE_DISPLAY_NAME", "Antigravity Agent"),
     )
-    while True:
-        try:
-            await client.connect()
-            break
-        except (WebSocketException, OSError, RuntimeError, ValueError, TimeoutError) as exc:
-            logger.warning("Waiting for LAN Pulse server: %s", exc)
-            await client.close()
-            await asyncio.sleep(2)
     state = BridgeState(client=client)
     state.listener_task = asyncio.create_task(listen_for_events(state))
     try:
