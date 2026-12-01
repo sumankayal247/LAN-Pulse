@@ -10,7 +10,7 @@ The GitHub Pages deployment target is **https://sumankayal247.github.io/LAN-Puls
 
 ## Status
 
-**Prototype: end-to-end LAN chat is implemented.** This is an early development prototype, not a production-secure release. It does not yet provide authenticated device identity, durable server-side history, or direct peer-to-peer failover.
+**Prototype: end-to-end LAN chat is implemented.** This is an early development prototype, not a production-secure release. It does not yet provide per-device cryptographic identity, rate limiting, built-in TLS, or direct peer-to-peer failover.
 
 ## Implemented
 
