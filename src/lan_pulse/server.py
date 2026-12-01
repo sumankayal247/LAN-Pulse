@@ -4,8 +4,9 @@ from __future__ import annotations
 import argparse
 import json
 import os
-from uuid import uuid4
 from contextlib import asynccontextmanager
+from urllib.parse import urlsplit
+from uuid import uuid4
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -106,6 +107,11 @@ document.querySelector('#import').addEventListener('change',async e=>{const file
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket) -> None:
     peer = None
+    origin = websocket.headers.get("origin")
+    host = websocket.headers.get("host")
+    if origin and (not host or urlsplit(origin).netloc != host):
+        await websocket.close(code=1008, reason="Origin is not allowed")
+        return
     await websocket.accept()
     try:
         raw = await websocket.receive_text()
@@ -165,7 +171,8 @@ def main() -> None:
     args = parser.parse_args()
     import uvicorn
 
-    uvicorn.run("lan_pulse.server:app", host=args.host, port=args.port, reload=False)
+    uvicorn.run("lan_pulse.server:app", host=args.host, port=args.port, reload=False,
+                ws_max_size=MAX_FRAME_BYTES, ws_max_queue=16)
 
 
 if __name__ == "__main__":
