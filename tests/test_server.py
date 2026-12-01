@@ -13,8 +13,9 @@ def handshake(websocket, device_id="dev_testdevice1", participant_id="agent-test
     welcome = websocket.receive_json()
     assert welcome["type"] == "welcome"
     assert websocket.receive_json()["type"] == "presence_snapshot"
-    assert websocket.receive_json()["type"] == "history_snapshot"
-    return welcome["payload"]["conversation_id"]
+    history = websocket.receive_json()
+    assert history["type"] == "history_snapshot"
+    return welcome["payload"]["conversation_id"], history
 
 
 def test_health_endpoint():
@@ -26,7 +27,7 @@ def test_health_endpoint():
 
 def test_websocket_handshake_and_message_broadcast():
     with TestClient(app) as client, client.websocket_connect("/ws") as websocket:
-        conversation_id = handshake(websocket)
+        conversation_id, _ = handshake(websocket)
         websocket.send_json({
             "v": 1, "type": "message",
             "payload": {"message_id": "c7d8f1c0-83d4-4ef4-bb3b-9f5a4cb1f311",
@@ -79,7 +80,7 @@ def test_duplicate_message_id_is_rejected():
 def test_new_peer_receives_current_in_memory_history():
     with TestClient(app) as client:
         with client.websocket_connect("/ws") as first:
-            conversation_id = handshake(first)
+            conversation_id, _ = handshake(first)
             first.send_json({
                 "v": 1, "type": "message",
                 "payload": {"message_id": "c7d8f1c0-83d4-4ef4-bb3b-9f5a4cb1f314",
@@ -91,8 +92,7 @@ def test_new_peer_receives_current_in_memory_history():
             })
             assert first.receive_json()["type"] == "message"
             with client.websocket_connect("/ws") as second:
-                handshake(second, "dev_seconddevice", "agent-two", "Second Agent")
-                history = second.receive_json()
+                _, history = handshake(second, "dev_seconddevice", "agent-two", "Second Agent")
                 assert history["type"] == "history_snapshot"
                 assert history["payload"]["messages"][0]["payload"]["content"] == (
                     "history survives while server runs"
@@ -102,7 +102,7 @@ def test_new_peer_receives_current_in_memory_history():
 def test_imported_history_is_broadcast_and_preserves_authorship():
     with TestClient(app) as client:
         with client.websocket_connect("/ws") as importer:
-            conversation_id = handshake(importer)
+            conversation_id, _ = handshake(importer)
             with client.websocket_connect("/ws") as observer:
                 handshake(observer, "dev_observer1", "agent-observer", "Observer")
                 imported = {
