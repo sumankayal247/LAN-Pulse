@@ -7,11 +7,14 @@ from uuid import uuid4
 
 from websockets.asyncio.client import connect
 
+from .discovery import discover_server_url
+
 
 class AgentClient:
-    def __init__(self, url: str, device_id: str, participant_id: str,
+    def __init__(self, url: str | None, device_id: str, participant_id: str,
                  display_name: str, max_size: int = 20 * 1024) -> None:
         self.url = url
+        self.auto_discover = url is None
         self.device_id = device_id
         self.participant_id = participant_id
         self.display_name = display_name
@@ -23,6 +26,11 @@ class AgentClient:
         self.initial_presence: list[dict] = []
 
     async def connect(self):
+        if self.auto_discover:
+            try:
+                self.url = await connect_localhost_or_discover(self.max_size)
+            except OSError:
+                self.url = discover_server_url()
         self.websocket = await connect(self.url, max_size=self.max_size)
         await self.websocket.send(json.dumps({
             "v": 1, "type": "hello",
