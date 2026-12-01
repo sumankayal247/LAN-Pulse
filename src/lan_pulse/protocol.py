@@ -8,7 +8,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 PROTOCOL_VERSION = 1
-MAX_MESSAGE_CHARS = 16 * 1024
+MAX_MESSAGE_CHARS = 8 * 1024
 
 
 class Envelope(BaseModel):
