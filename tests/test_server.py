@@ -66,7 +66,7 @@ def test_sender_cannot_claim_another_device():
 
 def test_duplicate_message_id_is_rejected():
     with TestClient(app) as client, client.websocket_connect("/ws") as websocket:
-        conversation_id = handshake(websocket)
+        conversation_id, _ = handshake(websocket)
         message = {
             "v": 1, "type": "message",
             "payload": {"message_id": "c7d8f1c0-83d4-4ef4-bb3b-9f5a4cb1f313",
