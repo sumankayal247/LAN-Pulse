@@ -42,3 +42,9 @@ class MessagePayload(BaseModel):
         if value.tzinfo is None:
             raise ValueError("sent_at must include a timezone")
         return value.astimezone(UTC)
+
+
+
+class HistoryImportPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    messages: list[MessagePayload] = Field(min_length=1, max_length=500)
