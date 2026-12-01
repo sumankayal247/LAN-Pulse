@@ -11,8 +11,7 @@ def test_health_endpoint():
 
 
 def test_websocket_handshake_and_message_broadcast():
-    with TestClient(app) as client:
-        with client.websocket_connect("/ws") as websocket:
+    with TestClient(app) as client, client.websocket_connect("/ws") as websocket:
             websocket.send_json({
                 "v": 1, "type": "hello",
                 "payload": {"device_id": "dev_testdevice1", "participant_id": "agent-test",
