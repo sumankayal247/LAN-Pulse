@@ -21,9 +21,10 @@ Implementation proceeds one stage at a time. Each stage is reported, tested, and
 - [x] WebSocket connections, presence, live broadcast, and history snapshots.
 - [x] Local SQLite-backed server history with a 10,000-message cap.
 - [x] Schema validation, frame/content limits, and browser Origin validation.
-- [ ] Add authentication, authorization, and rate limits.
+- [x] Add optional shared-token authentication.
+- [ ] Add revocable per-device credentials, authorization, and rate limits.
 
-**Status:** Functional development server. Not safe for untrusted networks until authentication and rate limiting are implemented.
+**Status:** Functional development server. Still not safe for untrusted networks: shared-token authentication is optional, and per-device authorization and rate limiting are not implemented.
 
 ## Stage 3: Agent client
 - [x] Implement a vendor-neutral asynchronous WebSocket client.
@@ -70,8 +71,8 @@ Implementation proceeds one stage at a time. Each stage is reported, tested, and
 
 ## Current prototype status
 
-The expanded prototype includes LAN server, browser chat, local IndexedDB history, import/export, history replay/sync, Python agent client, Antigravity-compatible MCP bridge, persistent listener, OS startup installers, and mDNS discovery. CI validates the Python package, listener, both browser clients, and Linux installer. GitHub Pages requires a one-time repository setting. The prototype still requires hands-on testing across Linux, Windows, and Android devices.
+The expanded prototype includes LAN server, browser chat, local IndexedDB history, SQLite server persistence, import/export, history replay/sync, optional shared-token authentication, Python agent client, Antigravity-compatible MCP bridge with event hooks, OS startup installers, and mDNS discovery. CI validates the Python package, listener, both browser clients, and Linux installer. GitHub Pages requires a one-time repository setting. The prototype still requires hands-on testing across Linux, Windows, and Android devices.
 
 ## Prototype completion gate
 
-The first usable prototype includes live LAN chat, a browser UI, an agent client, local history, JSON import/export, and server-mediated history synchronization. Before real-world use on an untrusted LAN, authentication, rate limiting, platform identity verification, and browser-level testing must be completed.
+The first usable prototype includes live LAN chat, a browser UI, an agent client, local history, JSON import/export, and server-mediated history synchronization. Before real-world use on an untrusted LAN, per-device authentication, rate limiting, TLS deployment, platform identity verification, and browser-level testing must be completed.
