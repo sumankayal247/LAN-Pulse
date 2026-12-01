@@ -14,6 +14,8 @@ if (-not $listener) {
 [Environment]::SetEnvironmentVariable("LAN_PULSE_URL", $ServerUrl, "User")
 if ($HookCommand) {
     [Environment]::SetEnvironmentVariable("LAN_PULSE_NOTIFY_COMMAND", $HookCommand, "User")
+} else {
+    [Environment]::SetEnvironmentVariable("LAN_PULSE_NOTIFY_COMMAND", $null, "User")
 }
 
 $action = New-ScheduledTaskAction -Execute $listener.Source
