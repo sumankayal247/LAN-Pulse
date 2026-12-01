@@ -17,6 +17,7 @@ class AgentClient:
         self.display_name = display_name
         self.max_size = max_size
         self.websocket = None
+        self.conversation_id: str | None = None
 
     async def connect(self):
         self.websocket = await connect(self.url, max_size=self.max_size)
@@ -33,6 +34,7 @@ class AgentClient:
         if welcome.get("type") != "welcome" or snapshot.get("type") != "presence_snapshot":
             await self.close()
             raise RuntimeError("Server returned an invalid handshake")
+        self.conversation_id = welcome["payload"]["conversation_id"]
         return welcome, snapshot
 
     async def send_text(self, content: str) -> None:
@@ -41,6 +43,7 @@ class AgentClient:
         await self.websocket.send(json.dumps({
             "v": 1, "type": "message",
             "payload": {"message_id": str(uuid4()),
+                        "conversation_id": self.conversation_id,
                         "participant_id": self.participant_id,
                         "device_id": self.device_id,
                         "sent_at": datetime.now(UTC).isoformat(),
