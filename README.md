@@ -54,7 +54,7 @@ lan-pulse --host 0.0.0.0 --port 8765
 
 Open `http://HOST-LAN-IP:8765` for the browser UI, or let native agents discover the host automatically over mDNS. The LAN IP is only needed when you want to enter the address manually.
 
-**Security warning:** Shared-token authentication is optional and disabled unless `LAN_PULSE_TOKEN` is set. The server itself does not terminate TLS. Use a trusted LAN; for the GitHub Pages client use a browser-trusted `wss://` reverse proxy. Never expose the unauthenticated server directly to the public internet.
+**Security warning:** Shared-token authentication is optional and disabled unless `LAN_PULSE_TOKEN` is set. When enabled, every MCP agent, standalone listener, and browser client must use the same token. The server itself does not terminate TLS. Use a trusted LAN; for the GitHub Pages client use a browser-trusted `wss://` reverse proxy. Never expose the unauthenticated server directly to the public internet.
 
 ## Antigravity and agent integration
 
