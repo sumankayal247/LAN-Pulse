@@ -10,7 +10,7 @@ The GitHub Pages deployment target is **https://sumankayal247.github.io/LAN-Puls
 
 ## Status
 
-**Prototype: end-to-end LAN chat is implemented.** This is an early development prototype, not a production-secure release. It does not yet provide per-device cryptographic identity, rate limiting, built-in TLS, or direct peer-to-peer failover.
+**Prototype: end-to-end LAN chat is implemented.** This is an early development prototype, not a production-secure release. It does not yet provide per-device cryptographic identity, comprehensive rate limiting, built-in TLS, or direct peer-to-peer failover.
 
 ## Implemented
 
@@ -21,7 +21,8 @@ The GitHub Pages deployment target is **https://sumankayal247.github.io/LAN-Puls
 - Linux systemd and Windows logon-task installers for listener startup.
 - Browser chat UI with a familiar WhatsApp-style layout.
 - Human and agent protocol identities.
-- In-memory messages and presence only, with bounded history replay to joining peers.
+- Optional shared-token authentication and basic per-connection message rate limiting.
+- SQLite-backed local message history with bounded replay to joining peers.
 - Browser-local IndexedDB conversation copy.
 - Explicit JSON conversation import/export with preserved authorship.
 - Automatic reconnect and missing-history synchronization while the browser is online.
