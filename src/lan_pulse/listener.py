@@ -48,7 +48,7 @@ async def dispatch_event(event: dict[str, Any], command: list[str] | None) -> No
         logger.exception("Could not start the configured agent event hook")
 
 
-async def run_listener(url: str, hook_command: list[str] | None) -> None:
+async def run_listener(url: str | None, hook_command: list[str] | None) -> None:
     device_id = get_device_id()
     client = AgentClient(
         url=url,
@@ -94,7 +94,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--url",
-        default=os.getenv("LAN_PULSE_URL", "ws://127.0.0.1:8765/ws"),
+        default=os.getenv("LAN_PULSE_URL"),
         help="LAN Pulse WebSocket URL (or set LAN_PULSE_URL).",
     )
     parser.add_argument(
