@@ -176,9 +176,8 @@ def test_server_accepts_valid_shared_token(monkeypatch):
 
 def test_server_rejects_missing_shared_token(monkeypatch):
     monkeypatch.setenv("LAN_PULSE_TOKEN", "test-token-that-is-long-enough")
-    with TestClient(app) as client:
-        with pytest.raises(WebSocketDisconnect):
-            with client.websocket_connect("/ws") as websocket:
+    with TestClient(app) as client, pytest.raises(WebSocketDisconnect):
+        with client.websocket_connect("/ws") as websocket:
                 websocket.send_json({
                     "v": 1,
                     "type": "hello",
