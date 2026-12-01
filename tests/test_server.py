@@ -3,9 +3,7 @@ from fastapi.testclient import TestClient
 from lan_pulse.server import app
 
 
-def connect_agent(client):
-    websocket = client.websocket_connect("/ws")
-    websocket.__enter__()
+def handshake(websocket):
     websocket.send_json({
         "v": 1, "type": "hello",
         "payload": {"device_id": "dev_testdevice1", "participant_id": "agent-test",
@@ -15,7 +13,7 @@ def connect_agent(client):
     assert welcome["type"] == "welcome"
     assert websocket.receive_json()["type"] == "presence_snapshot"
     assert websocket.receive_json()["type"] == "history_snapshot"
-    return websocket, welcome["payload"]["conversation_id"]
+    return welcome["payload"]["conversation_id"]
 
 
 def test_health_endpoint():
