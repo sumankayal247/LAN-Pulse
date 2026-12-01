@@ -32,7 +32,7 @@
         "sent_at": { "type": "string", "format": "date-time" },
         "received_at": { "type": ["string", "null"], "format": "date-time" },
         "sequence": { "type": ["integer", "null"], "minimum": 1 },
-        "content": { "type": "string", "minLength": 1, "maxLength": 16384 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 8192 },
         "content_type": { "const": "text" }
       }
     }
