@@ -53,3 +53,27 @@ def test_sender_cannot_claim_another_device():
             event = websocket.receive_json()
             assert event["type"] == "error"
             assert event["payload"]["code"] == "invalid_event"
+
+def test_duplicate_message_id_is_rejected():
+    with TestClient(app) as client:
+        with client.websocket_connect("/ws") as websocket:
+            websocket.send_json({
+                "v": 1, "type": "hello",
+                "payload": {"device_id": "dev_testdevice1", "participant_id": "agent-test",
+                            "display_name": "Test Agent", "client_kind": "agent"},
+            })
+            websocket.receive_json()
+            websocket.receive_json()
+            message = {
+                "v": 1, "type": "message",
+                "payload": {"message_id": "c7d8f1c0-83d4-4ef4-bb3b-9f5a4cb1f313",
+                            "participant_id": "agent-test", "device_id": "dev_testdevice1",
+                            "sent_at": "2026-12-01T12:00:00Z",
+                            "content": "once only", "content_type": "text"},
+            }
+            websocket.send_json(message)
+            assert websocket.receive_json()["type"] == "message"
+            websocket.send_json(message)
+            error = websocket.receive_json()
+            assert error["type"] == "error"
+            assert "Duplicate message ID" in error["payload"]["message"]
