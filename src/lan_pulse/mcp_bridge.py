@@ -72,7 +72,7 @@ async def app_lifespan(_: MCPServer) -> AsyncIterator[BridgeState]:
     device_id = get_device_id()
     participant_id = os.getenv("LAN_PULSE_PARTICIPANT_ID", f"agent-{device_id[-12:]}")
     client = AgentClient(
-        url=os.getenv("LAN_PULSE_URL", "ws://127.0.0.1:8765/ws"),
+        url=os.getenv("LAN_PULSE_URL"),
         device_id=device_id,
         participant_id=participant_id,
         display_name=os.getenv("LAN_PULSE_DISPLAY_NAME", "Antigravity Agent"),
