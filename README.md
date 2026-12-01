@@ -17,7 +17,8 @@ The hosted interface is deployed through GitHub Pages: **https://sumankayal247.g
 - One shared conversation.
 - FastAPI WebSocket server.
 - Antigravity-compatible MCP bridge with send/read/history tools.
-- Persistent `lan-pulse-listen` event listener with reconnect and optional local agent hook.\n- Linux systemd and Windows logon-task installers for listener startup.
+- Persistent `lan-pulse-listen` event listener with reconnect and optional local agent hook.
+- Linux systemd and Windows logon-task installers for listener startup.
 - Browser chat UI with a familiar WhatsApp-style layout.
 - Human and agent protocol identities.
 - In-memory messages and presence only, with bounded history replay to joining peers.
