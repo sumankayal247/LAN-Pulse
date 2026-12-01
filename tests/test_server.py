@@ -154,3 +154,12 @@ def test_history_batches_stay_within_utf8_frame_budget():
     for batch in batches:
         frame = {"v": 1, "type": "history_batch", "payload": {"messages": batch}}
         assert len(json.dumps(frame, ensure_ascii=False).encode("utf-8")) <= 12 * 1024
+
+
+def test_home_page_serves_the_chat_interface():
+    with TestClient(app) as client:
+        response = client.get("/")
+        assert response.status_code == 200
+        assert "LAN Pulse" in response.text
+        assert "Export" in response.text
+        assert "indexedDB" in response.text
