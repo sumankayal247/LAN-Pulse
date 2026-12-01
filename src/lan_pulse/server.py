@@ -18,6 +18,7 @@ from zeroconf import ServiceInfo, Zeroconf
 
 from .hub import Hub, utc_now
 from .protocol import Envelope, HelloPayload, HistoryImportPayload, MessagePayload
+from .storage import HistoryStore
 
 hub = Hub()
 MAX_FRAME_BYTES = 20 * 1024
@@ -25,15 +26,16 @@ MAX_FRAME_BYTES = 20 * 1024
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    store = HistoryStore()
+    hub.storage = store
     hub.peers.clear()
-    hub.messages.clear()
-    hub.message_ids.clear()
-    hub.sequence = 0
-    yield
-    hub.peers.clear()
-    hub.messages.clear()
-    hub.message_ids.clear()
-    hub.sequence = 0
+    hub.restore_messages(store.load_messages())
+    try:
+        yield
+    finally:
+        hub.peers.clear()
+        hub.storage = None
+        store.close()
 
 
 app = FastAPI(title="LAN Pulse", version="0.1.0", lifespan=lifespan)
