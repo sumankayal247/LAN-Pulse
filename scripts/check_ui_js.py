@@ -1,9 +1,14 @@
-"""Extract the embedded browser script so CI can run Node's syntax checker."""
+"""Extract browser scripts from both shipped and GitHub Pages UIs for syntax checks."""
 from pathlib import Path
 import re
 
-html = Path("src/lan_pulse/static/index.html").read_text(encoding="utf-8")
-match = re.search(r"<script>(.*?)</script>", html, re.DOTALL)
-if match is None:
-    raise SystemExit("The browser UI has no script block")
-Path("/tmp/lan-pulse-ui.js").write_text(match.group(1), encoding="utf-8")
+targets = {
+    "src/lan_pulse/static/index.html": "/tmp/lan-pulse-ui.js",
+    "docs/index.html": "/tmp/lan-pulse-pages.js",
+}
+for source, destination in targets.items():
+    html = Path(source).read_text(encoding="utf-8")
+    match = re.search(r"<script>(.*?)</script>", html, re.DOTALL)
+    if match is None:
+        raise SystemExit(f"{source} has no script block")
+    Path(destination).write_text(match.group(1), encoding="utf-8")
