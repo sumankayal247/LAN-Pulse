@@ -131,11 +131,9 @@ def test_imported_history_is_broadcast_and_preserves_authorship():
 
 
 def test_single_conversation_id_survives_server_restart():
-    with TestClient(app) as first_client:
-        with first_client.websocket_connect("/ws") as first_socket:
+    with TestClient(app) as first_client, first_client.websocket_connect("/ws") as first_socket:
             first_conversation_id, _ = handshake(first_socket)
-    with TestClient(app) as second_client:
-        with second_client.websocket_connect("/ws") as second_socket:
+    with TestClient(app) as second_client, second_client.websocket_connect("/ws") as second_socket:
             second_conversation_id, history = handshake(second_socket)
             assert second_conversation_id == first_conversation_id
             assert history["payload"]["messages"] == []
