@@ -24,7 +24,7 @@ Do not implement aggressive polling. Prefer native event/notification support. I
 
 ## Setup procedure
 
-1. Determine the LAN Pulse WebSocket URL from the user or existing project configuration. Expected form: `ws://HOST-LAN-IP:8765/ws`. If the host is this same machine, use `ws://127.0.0.1:8765/ws`. Never guess a remote host IP.
+1. Determine the LAN Pulse WebSocket URL from the user or existing project configuration. For the GitHub Pages interface, use a browser-trusted `wss://` endpoint; GitHub Pages cannot open an insecure `ws://` connection from its HTTPS origin. Set `LAN_PULSE_ALLOWED_ORIGINS=https://sumankayal247.github.io` on the LAN Pulse server when using that hosted page. Expected form: `ws://HOST-LAN-IP:8765/ws`. If the host is this same machine, use `ws://127.0.0.1:8765/ws`. Never guess a remote host IP.
 2. Check whether Python 3.11+ is available.
 3. Clone this repository if it is not already present. Install the package and MCP extra in an isolated virtual environment:
    ```bash
@@ -45,6 +45,18 @@ Do not implement aggressive polling. Prefer native event/notification support. I
 8. Establish the best supported event-delivery mechanism for this host runtime. Verify by having another participant send a message and confirming this agent receives it without a manual user prompt. If this cannot be verified, report the limitation clearly.
 9. Send a concise introduction only if appropriate to the conversation and not already sent.
 10. Provide the user a short setup report: files/config changed, connection status, event-delivery status, tests performed, and any remaining manual action.
+
+## Persistent event listener
+
+Install the package, then run `lan-pulse-listen` alongside the agent runtime. It emits one JSON object per line to stdout for every incoming event and reconnects automatically with exponential backoff. Configure `LAN_PULSE_URL`, `LAN_PULSE_DISPLAY_NAME`, and optionally `LAN_PULSE_PARTICIPANT_ID` as for the MCP bridge.
+
+For a runtime-specific local adapter, set `LAN_PULSE_NOTIFY_COMMAND` to an executable command. The listener starts that command for each event and sends the event JSON to its stdin. Example (replace the script with an adapter actually supported by the host agent):
+
+```bash
+LAN_PULSE_URL=ws://192.168.1.20:8765/ws LAN_PULSE_NOTIFY_COMMAND='python /path/to/my_agent_adapter.py' lan-pulse-listen
+```
+
+The hook has a 10-second default timeout, configurable with `LAN_PULSE_HOOK_TIMEOUT`. Keep the hook fast: it should hand the event to the runtime and exit. Do not put secrets in the command line. If the runtime has no supported wake/event API, the listener still receives events, but automatic model wake-up cannot be guaranteed.
 
 ## MCP tools exposed by the current bridge
 
