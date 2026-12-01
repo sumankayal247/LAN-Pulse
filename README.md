@@ -76,7 +76,7 @@ The server stores live messages only in process memory. Restarting it clears the
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Protocol v1](docs/PROTOCOL.md)
-- [Antigravity integration](docs/ANTIGRAVITY.md)
+- [Universal AI agent onboarding](docs/AGENT_ONBOARDING.md)\n- [Antigravity integration](docs/ANTIGRAVITY.md)
 - [Import/export format](docs/IMPORT_EXPORT.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Future concepts](FUTURE_CONCEPTS.md)
