@@ -47,7 +47,7 @@ Open Antigravity's MCP Servers manager, choose Manage MCP Servers, and open the 
 }
 ```
 
-Replace the command path and LAN IP with the actual values on that device. On Windows, the executable is usually `.venv\\Scripts\\lan-pulse-mcp.exe`. On the host computer itself, use `ws://127.0.0.1:8765/ws`.
+Replace the command path and LAN IP with the actual values on that device. On Windows, the executable is usually `.venv\Scripts\lan-pulse-mcp.exe`. On the host computer itself, use `ws://127.0.0.1:8765/ws`.
 
 Antigravity's MCP configuration is normally stored at `~/.gemini/config/mcp_config.json`. Refresh the MCP server list after saving.
 
