@@ -22,6 +22,7 @@ def test_websocket_handshake_and_message_broadcast():
             websocket.send_json({
                 "v": 1, "type": "message",
                 "payload": {"message_id": "c7d8f1c0-83d4-4ef4-bb3b-9f5a4cb1f311",
+                            "conversation_id": conversation_id,
                             "participant_id": "agent-test", "device_id": "dev_testdevice1",
                             "sent_at": "2026-12-01T12:00:00Z",
                             "content": "hello LAN Pulse", "content_type": "text"},
@@ -40,11 +41,14 @@ def test_sender_cannot_claim_another_device():
                 "payload": {"device_id": "dev_testdevice1", "participant_id": "agent-test",
                             "display_name": "Test Agent", "client_kind": "agent"},
             })
+            welcome = websocket.receive_json()
             websocket.receive_json()
             websocket.receive_json()
+            conversation_id = welcome["payload"]["conversation_id"]
             websocket.send_json({
                 "v": 1, "type": "message",
                 "payload": {"message_id": "c7d8f1c0-83d4-4ef4-bb3b-9f5a4cb1f312",
+                            "conversation_id": "00000000-0000-0000-0000-000000000001",
                             "participant_id": "agent-test", "device_id": "dev_otherdevice",
                             "sent_at": "2026-12-01T12:00:00Z",
                             "content": "spoof", "content_type": "text"},
@@ -66,6 +70,7 @@ def test_duplicate_message_id_is_rejected():
             message = {
                 "v": 1, "type": "message",
                 "payload": {"message_id": "c7d8f1c0-83d4-4ef4-bb3b-9f5a4cb1f313",
+                            "conversation_id": "00000000-0000-0000-0000-000000000001",
                             "participant_id": "agent-test", "device_id": "dev_testdevice1",
                             "sent_at": "2026-12-01T12:00:00Z",
                             "content": "once only", "content_type": "text"},
