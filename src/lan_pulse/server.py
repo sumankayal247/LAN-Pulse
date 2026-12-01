@@ -103,10 +103,7 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
     except WebSocketDisconnect:
         pass
     except (ValidationError, ValueError, json.JSONDecodeError):
-        try:
-            await websocket.close(code=1008, reason="Invalid handshake or protocol")
-        except Exception:
-            pass
+        await websocket.close(code=1008, reason="Invalid handshake or protocol")
     finally:
         if peer is not None:
             await hub.disconnect(peer)
