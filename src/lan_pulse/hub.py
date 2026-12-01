@@ -1,0 +1,88 @@
+"""In-memory single-conversation connection manager."""
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from uuid import uuid4
+
+from fastapi import WebSocket
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+@dataclass
+class Peer:
+    websocket: WebSocket
+    connection_id: str
+    device_id: str
+    participant_id: str
+    display_name: str
+    client_kind: str
+
+
+class Hub:
+    def __init__(self) -> None:
+        self.peers: dict[str, Peer] = {}
+        self.messages: list[dict] = []
+        self.sequence = 0
+        self.lock = asyncio.Lock()
+
+    async def connect(self, websocket: WebSocket, identity: dict) -> Peer:
+        await websocket.accept()
+        peer = Peer(websocket=websocket, connection_id=str(uuid4()), **identity)
+        async with self.lock:
+            snapshot = list(self.peers.values())
+            self.peers[peer.connection_id] = peer
+        await websocket.send_json({
+            "v": 1, "type": "welcome",
+            "payload": {"connection_id": peer.connection_id, "server_time": utc_now(),
+                        "protocol_version": 1},
+        })
+        await websocket.send_json({
+            "v": 1, "type": "presence_snapshot",
+            "payload": {"participants": [self.public_peer(item) for item in snapshot]},
+        })
+        await self.broadcast({
+            "v": 1, "type": "presence_joined",
+            "payload": self.public_peer(peer),
+        }, exclude=peer.connection_id)
+        return peer
+
+    @staticmethod
+    def public_peer(peer: Peer) -> dict:
+        return {"connection_id": peer.connection_id, "device_id": peer.device_id,
+                "participant_id": peer.participant_id, "display_name": peer.display_name,
+                "client_kind": peer.client_kind}
+
+    async def disconnect(self, peer: Peer) -> None:
+        async with self.lock:
+            self.peers.pop(peer.connection_id, None)
+        await self.broadcast({
+            "v": 1, "type": "presence_left",
+            "payload": self.public_peer(peer),
+        })
+
+    async def publish_message(self, peer: Peer, payload: dict) -> dict:
+        async with self.lock:
+            self.sequence += 1
+            event = {"v": 1, "type": "message",
+                     "payload": {**payload, "sequence": self.sequence,
+                                 "received_at": utc_now()}}
+            self.messages.append(event)
+        await self.broadcast(event)
+        return event
+
+    async def broadcast(self, event: dict, exclude: str | None = None) -> None:
+        async with self.lock:
+            peers = [p for key, p in self.peers.items() if key != exclude]
+        stale = []
+        for peer in peers:
+            try:
+                await peer.websocket.send_json(event)
+            except Exception:
+                stale.append(peer)
+        for peer in stale:
+            await self.disconnect(peer)
