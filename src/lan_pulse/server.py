@@ -4,6 +4,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
+import socket
 from pathlib import Path
 from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
@@ -11,6 +13,7 @@ from urllib.parse import urlsplit
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import ValidationError
+from zeroconf import ServiceInfo, Zeroconf
 
 from .hub import Hub, utc_now
 from .protocol import Envelope, HelloPayload, HistoryImportPayload, MessagePayload
@@ -126,8 +129,47 @@ def main() -> None:
     args = parser.parse_args()
     import uvicorn
 
-    uvicorn.run("lan_pulse.server:app", host=args.host, port=args.port, reload=False,
-                ws_max_size=MAX_FRAME_BYTES, ws_max_queue=16)
+    zeroconf = None
+    service_info = None
+    advertise_ip = args.host
+    if args.host in {"0.0.0.0", "::"}:
+        probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            probe.connect(("192.0.2.1", 80))
+            advertise_ip = probe.getsockname()[0]
+        except OSError:
+            advertise_ip = ""
+        finally:
+            probe.close()
+    if advertise_ip not in {"", "127.0.0.1", "localhost", "::1"}:
+        try:
+            address = socket.inet_aton(advertise_ip)
+            host_label = re.sub(r"[^a-zA-Z0-9-]", "-", socket.gethostname().split(".")[0])
+            service_name = f"LAN Pulse {host_label}._lan-pulse._tcp.local."
+            service_info = ServiceInfo(
+                "_lan-pulse._tcp.local.",
+                service_name,
+                addresses=[address],
+                port=args.port,
+                properties={"path": "/ws", "protocol": "1"},
+                server=f"lan-pulse-{host_label}.local.",
+            )
+            zeroconf = Zeroconf()
+            zeroconf.register_service(service_info)
+        except (OSError, ValueError):
+            if zeroconf is not None:
+                zeroconf.close()
+            zeroconf = None
+            service_info = None
+
+    try:
+        uvicorn.run("lan_pulse.server:app", host=args.host, port=args.port, reload=False,
+                    ws_max_size=MAX_FRAME_BYTES, ws_max_queue=16)
+    finally:
+        if zeroconf is not None:
+            if service_info is not None:
+                zeroconf.unregister_service(service_info)
+            zeroconf.close()
 
 
 if __name__ == "__main__":
