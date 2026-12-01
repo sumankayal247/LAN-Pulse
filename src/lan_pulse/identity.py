@@ -1,9 +1,8 @@
 """Derive a stable, app-scoped ID from the current OS installation identifier.
 
 This identifier is for continuity and display, not authentication. Never expose the
-underlying OS identifier. Android clients should provide an app-scoped installation
-identifier through a native integration; this Python adapter intentionally fails
-closed rather than substituting a mutable IP or MAC address.
+underlying OS identifier. Android clients use the Android secure ID through the platform settings command.
+The adapter intentionally fails closed rather than substituting a mutable IP or MAC address.
 """
 from __future__ import annotations
 
@@ -39,34 +38,24 @@ def _read_windows_machine_guid() -> str:
     return value.strip().lower()
 
 
-def _read_macos_platform_uuid() -> str:
-    result = subprocess.run(
-        ["ioreg", "-rd1", "-c", "IOPlatformExpertDevice"],
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=5,
-    )
-    for line in result.stdout.splitlines():
-        if '"IOPlatformUUID" =' in line:
-            value = line.split("=", 1)[1].strip().strip('"').lower()
-            if value:
-                return value
-    raise RuntimeError("macOS platform UUID is unavailable")
-
-
 def get_os_installation_identifier() -> str:
     system = platform.system().lower()
+    if "ANDROID_ROOT" in os.environ or "ANDROID_DATA" in os.environ:
+        result = subprocess.run(
+            ["settings", "get", "secure", "android_id"],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        value = result.stdout.strip().lower()
+        if not value or value in {"null", "0"}:
+            raise RuntimeError("Android secure installation identifier is unavailable")
+        return value
     if system == "linux":
-        if "ANDROID_ROOT" in os.environ:
-            raise RuntimeError(
-                "Android identity requires a native app-scoped installation ID"
-            )
         return _read_linux_machine_id()
     if system == "windows":
         return _read_windows_machine_guid()
-    if system == "darwin":
-        return _read_macos_platform_uuid()
     raise RuntimeError(f"Unsupported operating system for device identity: {system}")
 
 
