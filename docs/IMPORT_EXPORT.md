@@ -37,7 +37,7 @@ Importing on a new device must never rewrite the author or origin device. The cu
 - Maximum import file size: 25 MiB in the browser.
 - Maximum messages per import file: 10,000.
 - Maximum live history-import batch: 500 messages.
-- Message content must be non-empty text and no longer than 16 KiB.
+- Message content must be non-empty text and no longer than 8 KiB.
 - Malformed or unsupported export versions are rejected.
 
 ## Privacy
