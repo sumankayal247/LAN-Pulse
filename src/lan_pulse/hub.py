@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
@@ -26,6 +26,7 @@ class Peer:
     participant_id: str
     display_name: str
     client_kind: str
+    send_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
 
 class Hub:
@@ -40,30 +41,39 @@ class Hub:
 
     async def connect(self, websocket: WebSocket, identity: dict) -> Peer:
         peer = Peer(websocket=websocket, connection_id=str(uuid4()), **identity)
-        async with self.lock:
-            snapshot = list(self.peers.values())
-            history = list(self.messages)
-            self.peers[peer.connection_id] = peer
-        await websocket.send_json({
-            "v": 1, "type": "welcome",
-            "payload": {"connection_id": peer.connection_id, "conversation_id": self.conversation_id,
-                        "server_time": utc_now(), "protocol_version": 1},
-        })
-        await websocket.send_json({
-            "v": 1, "type": "presence_snapshot",
-            "payload": {"participants": [self.public_peer(item) for item in snapshot]},
-        })
-        batches = self._split_history_batches(history)
-        await websocket.send_json({
-            "v": 1, "type": "history_snapshot",
-            "payload": {"conversation_id": self.conversation_id,
-                        "total_messages": len(history), "batch_count": len(batches)},
-        })
-        for index, batch in enumerate(batches):
+        await peer.send_lock.acquire()
+        try:
+            async with self.lock:
+                snapshot = list(self.peers.values())
+                history = list(self.messages)
+                self.peers[peer.connection_id] = peer
             await websocket.send_json({
-                "v": 1, "type": "history_batch",
-                "payload": {"batch_index": index, "messages": batch},
+                "v": 1, "type": "welcome",
+                "payload": {"connection_id": peer.connection_id,
+                            "conversation_id": self.conversation_id,
+                            "server_time": utc_now(), "protocol_version": 1},
             })
+            await websocket.send_json({
+                "v": 1, "type": "presence_snapshot",
+                "payload": {"participants": [self.public_peer(item) for item in snapshot]},
+            })
+            batches = self._split_history_batches(history)
+            await websocket.send_json({
+                "v": 1, "type": "history_snapshot",
+                "payload": {"conversation_id": self.conversation_id,
+                            "total_messages": len(history), "batch_count": len(batches)},
+            })
+            for index, batch in enumerate(batches):
+                await websocket.send_json({
+                    "v": 1, "type": "history_batch",
+                    "payload": {"batch_index": index, "messages": batch},
+                })
+        except (WebSocketDisconnect, RuntimeError, OSError):
+            async with self.lock:
+                self.peers.pop(peer.connection_id, None)
+            raise
+        finally:
+            peer.send_lock.release()
         await self.broadcast({
             "v": 1, "type": "presence_joined",
             "payload": self.public_peer(peer),
@@ -151,8 +161,9 @@ class Hub:
         stale = []
         for peer in peers:
             try:
-                await peer.websocket.send_json(event)
-            except (WebSocketDisconnect, RuntimeError):
+                async with peer.send_lock:
+                    await peer.websocket.send_json(event)
+            except (WebSocketDisconnect, RuntimeError, OSError):
                 stale.append(peer)
         for peer in stale:
             await self.disconnect(peer)
