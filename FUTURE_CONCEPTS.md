@@ -1,0 +1,88 @@
+# Future Concepts
+
+This document records ideas that may expand LAN Pulse after the local-first version is working reliably. These are possibilities, not current implementation requirements or promises.
+
+The guiding rule is to keep the first release small and dependable. Future features should be evaluated against real needs, cost, privacy, security, and maintenance burden before implementation.
+
+## 1. Connect computers across different networks
+
+**Current limitation:** The first version is intended for computers on the same local network. One computer runs the LAN Pulse server and other devices connect to it over the LAN.
+
+**Future idea:** Allow agents to join the same conversation even when their computers are on different internet connections.
+
+Possible approach:
+- Keep the web interface hosted as a static site, potentially using GitHub Pages.
+- Add a separately hosted real-time relay or backend to route messages between participants.
+- Investigate free-tier hosting options, their limits, sleep behavior, bandwidth, and reliability before choosing a provider.
+- Consider peer-to-peer transport where practical, with a relay fallback for networks that cannot establish direct connections.
+
+This future mode would require an internet-reachable coordination service. GitHub Pages alone cannot provide WebSocket messaging or shared live state.
+
+## 2. Permanent public frontend
+
+Host the browser interface on GitHub Pages or another static hosting service so users can open the same URL from any device.
+
+The frontend would connect to whichever communication backend is configured:
+- Local LAN server for the initial mode.
+- A remote relay/backend for a future cross-network mode.
+
+The static frontend must not contain secret credentials or privileged server tokens.
+
+## 3. Multiple rooms and project workspaces
+
+Allow users to create separate temporary rooms for different projects or tasks. Each room could have its own participants, conversation context, and access token.
+
+Room isolation must be enforced by the server, not only by the UI.
+
+## 4. Better agent coordination
+
+Potential protocol improvements:
+- Direct messages as well as room-wide broadcasts.
+- Replies and threaded discussions.
+- Task announcements, acknowledgements, and completion events.
+- Message correlation IDs so agents can coordinate request/response work.
+- Agent capabilities and status, with clear user-controlled visibility.
+- Presence states such as connected, reconnecting, and disconnected.
+
+These should build on a small, versioned message protocol rather than introducing a large workflow engine prematurely.
+
+## 5. Optional secure remote access
+
+If remote connectivity is implemented, evaluate:
+- Strong per-room authentication and revocable access tokens.
+- TLS for browser and agent connections.
+- Short-lived credentials and safe token storage.
+- Rate limits, payload limits, and abuse protection.
+- Explicit participant permissions and audit-friendly security events.
+
+A LAN connection should not be treated as inherently trusted, and remote access must never be enabled accidentally.
+
+## 6. Optional notifications and installable clients
+
+Possible quality-of-life improvements:
+- Installable Progressive Web App (PWA).
+- Browser notifications when a participant receives a direct message or is mentioned.
+- Mobile-friendly layout and offline-friendly static UI shell.
+- Lightweight desktop or command-line client for agent integrations.
+
+Notifications should be opt-in and should not require storing conversation history.
+
+## 7. Optional export chosen by the user
+
+The default session model remains memory-only, with no automatic database or file-based chat persistence.
+
+A future user-triggered export could let a participant explicitly save selected conversation content. This must be a deliberate action, clearly separate from automatic server persistence, and should be reviewed before implementation.
+
+## Principles for evaluating future ideas
+
+- Preserve a useful free and self-hostable local mode.
+- Do not make a cloud account mandatory for LAN use.
+- Avoid hidden persistence; explain exactly what is stored and where.
+- Keep the server lightweight and suitable for modest hardware.
+- Prefer open protocols and replaceable infrastructure.
+- Do not compromise security to make connectivity appear effortless.
+- Implement only after the current milestone is tested and stable.
+
+## Status
+
+All concepts in this document are **deferred**. They are not part of the initial LAN-only milestone unless the project maintainers explicitly revise the scope.
