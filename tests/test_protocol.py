@@ -20,7 +20,7 @@ def test_message_requires_timezone():
 
 
 def test_message_accepts_utc_timestamp():
-    message = MessagePayload(message_id=uuid4(), participant_id="p1",
-                             device_id="dev_12345678",
+    message = MessagePayload(message_id=uuid4(), conversation_id=uuid4(),
+                             participant_id="p1", device_id="dev_12345678",
                              sent_at=datetime.now(UTC), content="hello")
     assert message.content == "hello"
