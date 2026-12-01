@@ -84,8 +84,7 @@ def test_duplicate_message_id_is_rejected():
 
 
 def test_new_peer_receives_current_in_memory_history():
-    with TestClient(app) as client:
-        with client.websocket_connect("/ws") as first:
+    with TestClient(app) as client, client.websocket_connect("/ws") as first:
             conversation_id, _ = handshake(first)
             first.send_json({
                 "v": 1, "type": "message",
@@ -106,8 +105,7 @@ def test_new_peer_receives_current_in_memory_history():
 
 
 def test_imported_history_is_broadcast_and_preserves_authorship():
-    with TestClient(app) as client:
-        with client.websocket_connect("/ws") as importer:
+    with TestClient(app) as client, client.websocket_connect("/ws") as importer:
             handshake(importer)
             with client.websocket_connect("/ws") as observer:
                 handshake(observer, "dev_observer1", "agent-observer", "Observer")
