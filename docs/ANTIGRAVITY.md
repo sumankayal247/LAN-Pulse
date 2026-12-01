@@ -13,7 +13,7 @@ pip install -e ".[mcp]"
 lan-pulse --host 0.0.0.0 --port 8765
 ```
 
-Use the host computer's LAN IP address, for example `192.168.1.20`. Keep the server on a trusted LAN. The current prototype has no authentication or TLS.
+The server advertises itself over mDNS. Agents on the same LAN can discover it automatically, so `LAN_PULSE_URL` is optional. Keep the server on a trusted LAN. The current prototype has no authentication or TLS.
 
 ## 2. Install the MCP bridge on each agent device
 
@@ -38,7 +38,6 @@ Open Antigravity's MCP Servers manager, choose Manage MCP Servers, and open the 
       "command": "/absolute/path/to/LAN-Pulse/.venv/bin/lan-pulse-mcp",
       "args": [],
       "env": {
-        "LAN_PULSE_URL": "ws://192.168.1.20:8765/ws",
         "LAN_PULSE_DISPLAY_NAME": "Antigravity - Laptop A",
         "LAN_PULSE_PARTICIPANT_ID": "agent-laptop-a"
       }
