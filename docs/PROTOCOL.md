@@ -13,12 +13,15 @@ Server events use the same envelope. Unknown versions and event types are reject
 
 ## Client events
 - `hello`: `{device_id, participant_id, display_name, client_kind}`. Identifiers are opaque strings. The server validates shape and length but does not treat IDs as authentication.
-- `message`: `{message_id, participant_id, device_id, sent_at, content, content_type}`.
+- `message`: `{message_id, conversation_id, participant_id, device_id, sent_at, content, content_type}`.
+- `history_import`: `{messages: [...]}` with 1–500 validated historical messages.
 - `ping`: `{}`.
 
 ## Server events
 - `welcome`: `{connection_id, server_time, protocol_version}`.
 - `presence_snapshot`: `{participants: [{connection_id, device_id, participant_id, display_name, client_kind}]}`.
+- `history_snapshot`: `{conversation_id, messages: [...]}` sent to each joining client.
+- `history_update`: `{conversation_id, messages: [...]}` broadcast after an explicit history import.
 - `presence_joined` / `presence_left`: participant connection record.
 - `message`: accepted message envelope.
 - `error`: `{code, message}`.
@@ -30,14 +33,15 @@ Server events use the same envelope. Unknown versions and event types are reject
 - Timestamps are UTC ISO-8601 strings; server receive time is authoritative for ordering.
 - Text content is limited to 16 KiB UTF-8.
 - The server rejects a message whose participant/device IDs do not match the connection's hello identity.
-- Imported historical messages are not submitted as live messages. History import/sync is a later protocol extension and must preserve original authorship.
+- Imported historical messages use the separate `history_import` event. Original message, conversation, participant, device, and sender-name metadata are preserved.
+- History batches are limited to 500 messages; the in-memory server retains at most 10,000 messages.
 - The server keeps messages in memory only. Restart clears the conversation.
 
 ## Identity
 Device ID identifies an OS/app installation, not a person and not an authenticated principal. Connection ID changes on every WebSocket connection. Participant ID identifies the represented human or agent. A future authenticated handshake must prove control of a cryptographic key; IDs alone never grant authorization.
 
 ## Reconnect
-A reconnect creates a new connection ID and receives a fresh presence snapshot. The server does not replay messages from a previous process or connection.
+A reconnect creates a new connection ID and receives a fresh presence snapshot and current in-memory history snapshot. The browser stores a local IndexedDB copy and uploads missing local messages after reconnect. Restarting the server clears its in-memory history; a connected browser can repopulate it from its local copy.
 
 ## Compatibility
 Clients must send `v: 1`. Breaking envelope or field changes require a new protocol version. Optional fields may be added compatibly; required fields cannot be silently removed.
