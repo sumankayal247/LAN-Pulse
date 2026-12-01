@@ -1,17 +1,19 @@
 import json
 
+import pytest
 from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
 
 from lan_pulse.hub import Hub
 from lan_pulse.server import app
 
 
 def handshake(websocket, device_id="dev_testdevice1", participant_id="agent-test",
-              display_name="Test Agent"):
+              display_name="Test Agent", auth_token=None):
     websocket.send_json({
         "v": 1, "type": "hello",
         "payload": {"device_id": device_id, "participant_id": participant_id,
-                    "display_name": display_name, "client_kind": "agent"},
+                    "display_name": display_name, "client_kind": "agent", "auth_token": auth_token},
     })
     welcome = websocket.receive_json()
     assert welcome["type"] == "welcome"
@@ -163,3 +165,28 @@ def test_home_page_serves_the_chat_interface():
         assert "LAN Pulse" in response.text
         assert "Export" in response.text
         assert "indexedDB" in response.text
+
+
+def test_server_accepts_valid_shared_token(monkeypatch):
+    monkeypatch.setenv("LAN_PULSE_TOKEN", "test-token-that-is-long-enough")
+    with TestClient(app) as client, client.websocket_connect("/ws") as websocket:
+        conversation_id, _ = handshake(websocket, auth_token="test-token-that-is-long-enough")
+        assert conversation_id
+
+
+def test_server_rejects_missing_shared_token(monkeypatch):
+    monkeypatch.setenv("LAN_PULSE_TOKEN", "test-token-that-is-long-enough")
+    with TestClient(app) as client:
+        with pytest.raises(WebSocketDisconnect):
+            with client.websocket_connect("/ws") as websocket:
+                websocket.send_json({
+                    "v": 1,
+                    "type": "hello",
+                    "payload": {
+                        "device_id": "dev_testdevice1",
+                        "participant_id": "agent-test",
+                        "display_name": "Test Agent",
+                        "client_kind": "agent",
+                    },
+                })
+                websocket.receive_json()
