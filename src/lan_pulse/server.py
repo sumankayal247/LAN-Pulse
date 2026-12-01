@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import hmac
 import re
 import socket
 from pathlib import Path
@@ -76,7 +77,11 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
             await websocket.close(code=1008, reason="First event must be hello")
             return
         hello = HelloPayload.model_validate(hello_envelope.payload)
-        peer = await hub.connect(websocket, hello.model_dump())
+        expected_token = os.getenv("LAN_PULSE_TOKEN")
+        if expected_token and not hmac.compare_digest(hello.auth_token or "", expected_token):
+            await websocket.close(code=1008, reason="Authentication required")
+            return
+        peer = await hub.connect(websocket, hello.model_dump(exclude={"auth_token"}))
         while True:
             raw = await websocket.receive_text()
             if len(raw.encode("utf-8")) > MAX_FRAME_BYTES:
