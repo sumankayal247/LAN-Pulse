@@ -102,22 +102,26 @@ async def send_message(content: str, ctx: Context[BridgeState]) -> dict[str, str
 
 @mcp.tool()
 async def read_messages(
+    ctx: Context[BridgeState],
     limit: int = 20,
     wait_seconds: float = 1.0,
-    ctx: Context[BridgeState] = None,
 ) -> list[dict[str, Any]]:
     """Read messages and connection events received from other LAN Pulse participants."""
-    if ctx is None:
-        raise RuntimeError("MCP context is unavailable")
+
     state = ctx.request_context.lifespan_context
     limit = max(1, min(limit, 100))
     wait_seconds = max(0.0, min(wait_seconds, 30.0))
     events = []
     try:
-        first = await asyncio.wait_for(state.inbox.get(), timeout=wait_seconds)
-        events.append(first)
-    except TimeoutError:
-        return events
+        first = state.inbox.get_nowait()
+    except asyncio.QueueEmpty:
+        if wait_seconds == 0:
+            return events
+        try:
+            first = await asyncio.wait_for(state.inbox.get(), timeout=wait_seconds)
+        except TimeoutError:
+            return events
+    events.append(first)
     while len(events) < limit:
         try:
             events.append(state.inbox.get_nowait())
@@ -128,12 +132,11 @@ async def read_messages(
 
 @mcp.tool()
 async def get_recent_history(
+    ctx: Context[BridgeState],
     limit: int = 50,
-    ctx: Context[BridgeState] = None,
 ) -> list[dict[str, Any]]:
     """Read recent conversation history already synchronized to this agent."""
-    if ctx is None:
-        raise RuntimeError("MCP context is unavailable")
+
     state = ctx.request_context.lifespan_context
     limit = max(1, min(limit, 500))
     return [event["payload"] for event in state.client.initial_history[-limit:]]
