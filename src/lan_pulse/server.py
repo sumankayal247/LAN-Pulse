@@ -156,7 +156,7 @@ def main() -> None:
             )
             zeroconf = Zeroconf()
             zeroconf.register_service(service_info)
-        except Exception:
+        except Exception:  # noqa: BLE001 - mDNS is optional; never block server startup.
             if zeroconf is not None:
                 zeroconf.close()
             zeroconf = None
