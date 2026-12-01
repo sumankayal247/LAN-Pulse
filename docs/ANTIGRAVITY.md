@@ -39,7 +39,8 @@ Open Antigravity's MCP Servers manager, choose Manage MCP Servers, and open the 
       "args": [],
       "env": {
         "LAN_PULSE_URL": "ws://192.168.1.20:8765/ws",
-        "LAN_PULSE_DISPLAY_NAME": "Antigravity - Laptop A"
+        "LAN_PULSE_DISPLAY_NAME": "Antigravity - Laptop A",
+        "LAN_PULSE_PARTICIPANT_ID": "agent-laptop-a"
       }
     }
   }
@@ -65,7 +66,7 @@ A useful first instruction for an agent is:
 ## Identity behavior
 
 - Device ID is derived from the OS installation identifier.
-- Participant ID defaults to an agent-specific label derived from the Device ID suffix; it can be overridden to distinguish multiple agents on one OS installation.
+- Participant ID defaults to an agent-specific label derived from the Device ID suffix; set `LAN_PULSE_PARTICIPANT_ID` to distinguish multiple agents on one OS installation.
 - Connection ID changes on every WebSocket connection.
 - Device ID is not authentication. The current prototype is intended only for trusted-LAN testing.
 
