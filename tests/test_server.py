@@ -128,3 +128,14 @@ def test_imported_history_is_broadcast_and_preserves_authorship():
                 assert payload["participant_id"] == "historical-agent"
                 assert payload["device_id"] == "dev_originaldevice"
                 assert payload["sender_name"] == "Original Agent"
+
+
+def test_single_conversation_id_survives_server_restart():
+    with TestClient(app) as first_client:
+        with first_client.websocket_connect("/ws") as first_socket:
+            first_conversation_id, _ = handshake(first_socket)
+    with TestClient(app) as second_client:
+        with second_client.websocket_connect("/ws") as second_socket:
+            second_conversation_id, history = handshake(second_socket)
+            assert second_conversation_id == first_conversation_id
+            assert history["payload"]["messages"] == []
