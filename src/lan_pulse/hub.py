@@ -26,6 +26,7 @@ class Peer:
 
 class Hub:
     def __init__(self) -> None:
+        self.conversation_id = str(uuid4())
         self.peers: dict[str, Peer] = {}
         self.messages: list[dict] = []
         self.sequence = 0
@@ -37,15 +38,20 @@ class Hub:
         peer = Peer(websocket=websocket, connection_id=str(uuid4()), **identity)
         async with self.lock:
             snapshot = list(self.peers.values())
+            history = list(self.messages)
             self.peers[peer.connection_id] = peer
         await websocket.send_json({
             "v": 1, "type": "welcome",
-            "payload": {"connection_id": peer.connection_id, "server_time": utc_now(),
-                        "protocol_version": 1},
+            "payload": {"connection_id": peer.connection_id, "conversation_id": self.conversation_id,
+                        "server_time": utc_now(), "protocol_version": 1},
         })
         await websocket.send_json({
             "v": 1, "type": "presence_snapshot",
             "payload": {"participants": [self.public_peer(item) for item in snapshot]},
+        })
+        await websocket.send_json({
+            "v": 1, "type": "history_snapshot",
+            "payload": {"conversation_id": self.conversation_id, "messages": history},
         })
         await self.broadcast({
             "v": 1, "type": "presence_joined",
