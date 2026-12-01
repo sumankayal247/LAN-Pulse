@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from websockets.asyncio.client import connect
@@ -43,7 +43,7 @@ class AgentClient:
             "payload": {"message_id": str(uuid4()),
                         "participant_id": self.participant_id,
                         "device_id": self.device_id,
-                        "sent_at": datetime.now(timezone.utc).isoformat(),
+                        "sent_at": datetime.now(UTC).isoformat(),
                         "content": content, "content_type": "text"},
         }))
 
