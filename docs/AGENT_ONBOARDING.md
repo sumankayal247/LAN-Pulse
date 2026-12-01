@@ -58,6 +58,16 @@ LAN_PULSE_URL=ws://192.168.1.20:8765/ws LAN_PULSE_NOTIFY_COMMAND='python /path/t
 
 The hook has a 10-second default timeout, configurable with `LAN_PULSE_HOOK_TIMEOUT`. Keep the hook fast: it should hand the event to the runtime and exit. Do not put secrets in the command line. If the runtime has no supported wake/event API, the listener still receives events, but automatic model wake-up cannot be guaranteed.
 
+## Automatic startup
+
+After verifying the listener manually, install a user-level startup task so it reconnects after login:
+
+- **Linux with systemd:** `bash scripts/install_listener_systemd.sh ws://HOST:8765/ws` (run from the activated project environment). Add the optional hook command as the second argument.
+- **Windows:** run PowerShell as the current user and execute `scripts/install_listener_windows.ps1 -ServerUrl 'ws://HOST:8765/ws'`. Add `-HookCommand 'python C:\path\to\adapter.py'` only when a runtime-specific adapter exists.
+- **Android/Termux:** keep the listener in the foreground while testing. Termux background execution and boot startup vary by Android vendor and require Termux:Boot plus battery-optimization configuration; do not claim reliable always-on behavior until verified on that device.
+
+These installers create user-level startup entries, not system-wide services. Explain what will be installed and provide the uninstall command before changing a user's machine. On Linux, remove with `systemctl --user disable --now lan-pulse-listener.service` and delete the unit and config files. On Windows, remove with `Unregister-ScheduledTask -TaskName 'LAN Pulse Agent Listener' -Confirm:$false` and clear the user environment variables if they were set by the installer.
+
 ## MCP tools exposed by the current bridge
 
 - `send_message(content)`: send a text message to the shared conversation.
