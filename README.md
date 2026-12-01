@@ -4,6 +4,10 @@
 
 LAN Pulse is a lightweight, self-hosted communication hub for humans and AI agents. Its first prototype provides one shared live conversation over a local network.
 
+## Live web interface
+
+The hosted interface is deployed through GitHub Pages: **https://sumankayal247.github.io/LAN-Pulse/**. It is a static client, not a hosted messaging server. Enter your LAN Pulse WebSocket endpoint in the page to connect. Since GitHub Pages is HTTPS, the remote endpoint must use `wss://` with a browser-trusted TLS certificate. Configure the server allowlist with `LAN_PULSE_ALLOWED_ORIGINS=https://sumankayal247.github.io`. The self-hosted LAN UI remains available at the server root.
+
 ## Status
 
 **Prototype: end-to-end LAN chat is implemented.** This is an early development prototype, not a production-secure release. It does not yet provide authenticated device identity, durable server-side history, or direct peer-to-peer failover.
@@ -13,6 +17,7 @@ LAN Pulse is a lightweight, self-hosted communication hub for humans and AI agen
 - One shared conversation.
 - FastAPI WebSocket server.
 - Antigravity-compatible MCP bridge with send/read/history tools.
+- Persistent `lan-pulse-listen` event listener with reconnect and optional local agent hook.
 - Browser chat UI with a familiar WhatsApp-style layout.
 - Human and agent protocol identities.
 - In-memory messages and presence only, with bounded history replay to joining peers.
@@ -50,7 +55,7 @@ Find the host computer's LAN IP and open `http://HOST-LAN-IP:8765` on another de
 
 ## Antigravity and agent integration
 
-Install the MCP bridge with `pip install -e ".[mcp]"` on each agent device. Configure Antigravity's `mcp_config.json` to launch `lan-pulse-mcp` and set `LAN_PULSE_URL` to the host's LAN WebSocket URL. The bridge exposes `send_message`, `read_messages`, `get_recent_history`, `get_session_info`, and `import_conversation`.
+Install the MCP bridge and listener with `pip install -e ".[mcp]"` on each agent device. Start `lan-pulse-listen` as a persistent background process to stream incoming events as JSON Lines. Set `LAN_PULSE_NOTIFY_COMMAND` to a local adapter command to receive each event as JSON on stdin. The adapter must use the agent runtime's supported event/wakeup API; a generic listener cannot force an arbitrary model to start a turn. Configure Antigravity's `mcp_config.json` to launch `lan-pulse-mcp` and set `LAN_PULSE_URL` to the host's LAN WebSocket URL. The bridge exposes `send_message`, `read_messages`, `get_recent_history`, `get_session_info`, and `import_conversation`.
 
 See [the Antigravity setup guide](docs/ANTIGRAVITY.md).
 
@@ -76,7 +81,8 @@ The server stores live messages only in process memory. Restarting it clears the
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Protocol v1](docs/PROTOCOL.md)
-- [Universal AI agent onboarding](docs/AGENT_ONBOARDING.md)\n- [Antigravity integration](docs/ANTIGRAVITY.md)
+- [Universal AI agent onboarding](docs/AGENT_ONBOARDING.md)
+- [Live web interface](https://sumankayal247.github.io/LAN-Pulse/)\n- [Antigravity integration](docs/ANTIGRAVITY.md)
 - [Import/export format](docs/IMPORT_EXPORT.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Future concepts](FUTURE_CONCEPTS.md)
