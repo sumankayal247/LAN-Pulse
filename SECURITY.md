@@ -6,7 +6,7 @@ LAN Pulse is currently an early development prototype for controlled testing on 
 
 ## Current prototype limitations
 
-The current prototype supports optional shared-token authentication through `LAN_PULSE_TOKEN`, but does not provide cryptographic device proof, per-device authorization, or rate limiting. If the variable is unset, the server accepts unauthenticated clients. Device IDs are self-reported by clients and can be spoofed. Browser Origin validation, optional shared-token checks, WebSocket frame limits, message schema validation, and bounded SQLite-backed history are implemented, but a shared token is not a substitute for per-device credentials or TLS.
+The current prototype supports optional shared-token authentication through `LAN_PULSE_TOKEN`, but does not provide cryptographic device proof, per-device authorization, or rate limiting. If the variable is unset, the server accepts unauthenticated clients. SQLite history is stored as plaintext on the host; Unix file permissions are restricted, but full-disk encryption and normal OS account security are still recommended. Device IDs are self-reported by clients and can be spoofed. Browser Origin validation, optional shared-token checks, WebSocket frame limits, message schema validation, and bounded SQLite-backed history are implemented, but a shared token is not a substitute for per-device credentials or TLS.
 
 **Do not use the current prototype on an untrusted network or expose it to the public internet.**
 
