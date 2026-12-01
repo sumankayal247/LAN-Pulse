@@ -5,10 +5,13 @@ import asyncio
 import json
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from uuid import uuid4
+from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from fastapi import WebSocket
 from starlette.websockets import WebSocketDisconnect
+
+
+DEFAULT_CONVERSATION_ID = str(uuid5(NAMESPACE_URL, "lan-pulse:single-conversation:v1"))
 
 
 def utc_now() -> str:
@@ -27,7 +30,7 @@ class Peer:
 
 class Hub:
     def __init__(self) -> None:
-        self.conversation_id = str(uuid4())
+        self.conversation_id = DEFAULT_CONVERSATION_ID
         self.peers: dict[str, Peer] = {}
         self.messages: list[dict] = []
         self.sequence = 0
