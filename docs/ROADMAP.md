@@ -1,56 +1,66 @@
 # LAN Pulse Roadmap
 
-Implementation proceeds one stage at a time. Each stage is reported, tested, and reviewed before moving on.
+Implementation proceeds one stage at a time. Each stage is reported, tested, and reviewed.
 
 ## Stage 0: Repository foundation
 - [x] README, MIT license, contribution guide, and future concepts.
-- [ ] Complete and reconcile architecture, roadmap, and security documentation.
+- [x] Architecture, roadmap, security, protocol, and import/export documentation.
 
 ## Stage 1: Protocol and data contracts
-- [ ] Define versioned message, device, participant, connection, and presence schemas.
-- [ ] Define the single-conversation WebSocket event contract.
-- [ ] Define versioned JSON import/export and migration rules.
-- [ ] Define history synchronization, ordering, and deduplication.
-- [ ] Add schema validation tests.
+- [x] Define versioned message, participant, connection, and presence contracts.
+- [x] Define the single-conversation WebSocket event contract.
+- [x] Define versioned JSON import/export format and schema.
+- [x] Define history replay, ordering, bounded batches, and message deduplication.
+- [x] Add protocol and server validation tests.
 
-**Exit:** Protocol contracts are documented and tested before runtime implementation.
+**Status:** Core v1 contracts implemented. Platform identity authentication and protocol migration tooling remain future work.
 
 ## Stage 2: Minimal LAN server
-- [ ] Set up Python package, dependencies, linting, and tests.
-- [ ] Implement loopback-only default binding and explicit LAN configuration.
-- [ ] Implement WebSocket connections, presence, and live broadcast.
-- [ ] Keep server state in process memory only.
-- [ ] Add authorization, validation, payload limits, and rate limits.
+- [x] Set up Python package, dependencies, linting, and CI tests.
+- [x] Loopback-only default binding and explicit LAN configuration.
+- [x] WebSocket connections, presence, live broadcast, and history snapshots.
+- [x] In-memory-only server state with a 10,000-message cap.
+- [x] Schema validation, frame/content limits, and browser Origin validation.
+- [ ] Add authentication, authorization, and rate limits.
 
-**Exit:** Two independent clients exchange messages over the LAN; server restart clears live state.
+**Status:** Functional development server. Not safe for untrusted networks until authentication and rate limiting are implemented.
 
 ## Stage 3: Agent client
-- [ ] Implement a small protocol client.
-- [ ] Support send, receive, reconnect, and presence.
-- [ ] Provide vendor-neutral examples and tests.
+- [x] Implement a vendor-neutral asynchronous WebSocket client.
+- [x] Support connect, send, receive, initial history, and history import.
+- [x] Provide a runnable example agent.
+- [ ] Add reconnect management and broader client integration tests.
 
 ## Stage 4: Human interface
-- [ ] Build a responsive single-conversation browser UI.
-- [ ] Show device and participant presence.
-- [ ] Verify browser-to-LAN connectivity and origin security.
+- [x] Build a responsive single-conversation browser UI.
+- [x] Show connection state and participant activity.
+- [x] Add automatic reconnect and browser-to-LAN origin validation.
+- [ ] Improve detailed participant presence and mobile usability testing.
 
 ## Stage 5: Local history and import/export
-- [ ] Store per-browser history in IndexedDB.
-- [ ] Implement explicit JSON import/export.
-- [ ] Preserve historical authorship and deduplicate imported messages.
-- [ ] Test malformed, duplicate, and large imports.
+- [x] Store per-browser history in IndexedDB.
+- [x] Implement explicit versioned JSON import/export.
+- [x] Preserve historical authorship and deduplicate imported messages.
+- [x] Validate import structure, message IDs, sizes, and content limits.
+- [ ] Add automated browser-level tests for malformed and large imports.
 
-## Stage 6: Peer history synchronization
-- [ ] Let a joining device request missing history from an authorized online peer.
-- [ ] Transfer history in bounded batches with cursors.
-- [ ] Test interrupted transfers, duplicates, and unavailable peers.
+## Stage 6: History synchronization
+- [x] Send current in-memory history to joining clients.
+- [x] Let a browser restore missing local history to the active LAN server.
+- [x] Transfer history in batches of up to 500 messages.
+- [ ] Add direct peer-to-peer failover when the original server host is offline.
+- [ ] Test interrupted transfers and multi-device failover.
+
+**Important:** Current history synchronization uses the active LAN server as a temporary relay. It is not yet a fully decentralized peer-to-peer mesh.
 
 ## Stage 7: Platform identity and hardening
-- [ ] Implement and test Linux and Windows OS-installation identity adapters.
-- [ ] Define a supported Android identity adapter through an appropriate native/agent integration.
-- [ ] Keep Device ID separate from authentication.
-- [ ] Test OS reinstall, application reinstall, reconnect, and cloned identifiers.
+- [x] Implement Linux machine-id and Windows MachineGuid adapters.
+- [x] Add an Android/Termux Settings.Secure.ANDROID_ID adapter.
+- [x] Keep Device ID separate from authentication.
+- [ ] Verify identity lifecycle on physical Linux, Windows, and Android devices.
+- [ ] Add cryptographic device authentication and authorization.
+- [ ] Test OS reinstall, application reinstall, and cloned identifiers.
 
-## First-release gate
+## Prototype completion gate
 
-A usable release needs reliable LAN messaging, a working human UI and agent client, tested import/export, clear history-sync limitations, documented identity behavior, and security tests.
+The first usable prototype includes live LAN chat, a browser UI, an agent client, local history, JSON import/export, and server-mediated history synchronization. Before real-world use on an untrusted LAN, authentication, rate limiting, platform identity verification, and browser-level testing must be completed.
