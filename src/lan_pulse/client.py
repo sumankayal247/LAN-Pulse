@@ -27,7 +27,7 @@ class AgentClient:
                         "participant_id": self.participant_id,
                         "display_name": self.display_name,
                         "client_kind": "agent"},
-        }))
+        }, ensure_ascii=False))
         # Consume the connection acknowledgement and initial presence snapshot.
         welcome = json.loads(await self.websocket.recv())
         snapshot = json.loads(await self.websocket.recv())
@@ -54,7 +54,7 @@ class AgentClient:
             raise RuntimeError("AgentClient is not connected")
         if not content or len(content.encode("utf-8")) > 8 * 1024:
             raise ValueError("Message must be non-empty and no larger than 8 KiB UTF-8")
-        if any(ord(char) < 32 and char not in "\\n\\r\\t" for char in content):
+        if any(ord(char) < 32 and char not in "\n\r\t" for char in content):
             raise ValueError("Message contains unsupported control characters")
         await self.websocket.send(json.dumps({
             "v": 1, "type": "message",
@@ -64,7 +64,7 @@ class AgentClient:
                         "device_id": self.device_id,
                         "sent_at": datetime.now(UTC).isoformat(),
                         "content": content, "content_type": "text"},
-        }))
+        }, ensure_ascii=False))
 
     async def import_history(self, messages: list[dict]) -> None:
         if self.websocket is None:
@@ -82,7 +82,7 @@ class AgentClient:
             if batch and (len(frame.encode("utf-8")) > 12 * 1024 or len(candidate) > 500):
                 await self.websocket.send(json.dumps({
                     "v": 1, "type": "history_import", "payload": {"messages": batch},
-                }))
+                }, ensure_ascii=False))
                 batch = [message]
             else:
                 batch = candidate
