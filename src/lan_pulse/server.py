@@ -70,18 +70,20 @@ form{display:flex;gap:9px;padding:12px;background:#f0f2f5}input[type=text]{min-w
 </main>
 <script>
 const feed=document.querySelector('#feed'),status=document.querySelector('#status'),input=document.querySelector('#text'),notice=document.querySelector('#notice');
-const deviceId='web-'+crypto.randomUUID(),participantId='human-'+crypto.randomUUID();
-let conversationId=null,db=null;
-function openDatabase(){return new Promise((resolve,reject)=>{const request=indexedDB.open('lan-pulse-local',1);request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('messages'))request.result.createObjectStore('messages',{keyPath:'message_id'})};request.onsuccess=()=>{db=request.result;resolve(db)};request.onerror=()=>reject(request.error)})}
+function uuid(){if(crypto.randomUUID)return crypto.randomUUID();const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;const hex=[...bytes].map(x=>x.toString(16).padStart(2,'0'));return hex.slice(0,4).join('')+'-'+hex.slice(4,6).join('')+'-'+hex.slice(6,8).join('')+'-'+hex.slice(8,10).join('')+'-'+hex.slice(10).join('')}
+const deviceId='web-'+uuid(),participantId='human-'+uuid();
+let conversationId=null,db=null,ws=null,reconnectDelay=1000;
+function openDatabase(){if(db)return Promise.resolve(db);return new Promise((resolve,reject)=>{const request=indexedDB.open('lan-pulse-local',1);request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('messages'))request.result.createObjectStore('messages',{keyPath:'message_id'})};request.onsuccess=()=>{db=request.result;resolve(db)};request.onerror=()=>reject(request.error)})}
 function allMessages(){return new Promise((resolve,reject)=>{const request=db.transaction('messages','readonly').objectStore('messages').getAll();request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)})}
 function saveMessage(message){return new Promise((resolve,reject)=>{const request=db.transaction('messages','readwrite').objectStore('messages').put(message);request.onsuccess=()=>resolve();request.onerror=()=>reject(request.error)})}
 function renderMessage(p){if(document.querySelector('[data-message-id="'+CSS.escape(p.message_id)+'"]'))return;const el=document.createElement('div');el.className='msg'+(p.participant_id===participantId?' mine':'');el.dataset.messageId=p.message_id;const meta=document.createElement('div');meta.className='meta';meta.textContent=(p.sender_name||p.participant_id||'Participant')+' · '+new Date(p.sent_at||p.received_at||Date.now()).toLocaleTimeString();const body=document.createElement('div');body.className='body';body.textContent=p.content||'';el.append(meta,body);feed.append(el);feed.scrollTop=feed.scrollHeight}
 async function showAllLocal(){const items=await allMessages();items.sort((a,b)=>new Date(a.sent_at||0)-new Date(b.sent_at||0));feed.replaceChildren();items.forEach(renderMessage)}
 async function storeEvents(events){for(const event of events){if(event&&event.payload&&event.payload.message_id){await saveMessage(event.payload);renderMessage(event.payload)}}}
 function sendHistoryBatches(messages){if(ws.readyState!==WebSocket.OPEN)return;for(let i=0;i<messages.length;i+=500){ws.send(JSON.stringify({v:1,type:'history_import',payload:{messages:messages.slice(i,i+500)}}))}}
-const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
-ws.onopen=async()=>{try{await openDatabase();await showAllLocal();status.textContent='Connected · syncing conversation';ws.send(JSON.stringify({v:1,type:'hello',payload:{device_id:deviceId,participant_id:participantId,display_name:'Browser user',client_kind:'human'}}))}catch(error){notice.textContent='Local history unavailable: '+error.message;notice.style.display='block'}};
-ws.onclose=()=>status.textContent='Disconnected · refresh to reconnect';
+function connectSocket(){
+ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
+ws.onopen=async()=>{reconnectDelay=1000;try{await openDatabase();await showAllLocal();status.textContent='Connected · syncing conversation';ws.send(JSON.stringify({v:1,type:'hello',payload:{device_id:deviceId,participant_id:participantId,display_name:'Browser user',client_kind:'human'}}))}catch(error){notice.textContent='Local history unavailable: '+error.message;notice.style.display='block'}};
+ws.onclose=()=>{status.textContent='Disconnected · reconnecting…';setTimeout(connectSocket,reconnectDelay);reconnectDelay=Math.min(reconnectDelay*2,15000)};
 ws.onerror=()=>status.textContent='Connection error';
 ws.onmessage=async e=>{const m=JSON.parse(e.data);
 if(m.type==='welcome'){conversationId=m.payload.conversation_id}
@@ -92,7 +94,9 @@ if(m.type==='message'){await storeEvents([m])}
 if(m.type==='presence_joined'||m.type==='presence_left'){status.textContent='Connected · participant activity updated'}
 if(m.type==='error'){notice.textContent=m.payload.message||'A protocol error occurred';notice.style.display='block'}
 };
-document.querySelector('#send').addEventListener('submit',e=>{e.preventDefault();const content=input.value.trim();if(!content||ws.readyState!==WebSocket.OPEN||!conversationId)return;ws.send(JSON.stringify({v:1,type:'message',payload:{message_id:crypto.randomUUID(),conversation_id:conversationId,participant_id:participantId,device_id:deviceId,sent_at:new Date().toISOString(),content,content_type:'text'}}));input.value=''});
+}
+connectSocket();
+document.querySelector('#send').addEventListener('submit',e=>{e.preventDefault();const content=input.value.trim();if(!content||ws.readyState!==WebSocket.OPEN||!conversationId)return;ws.send(JSON.stringify({v:1,type:'message',payload:{message_id:uuid(),conversation_id:conversationId,participant_id:participantId,device_id:deviceId,sent_at:new Date().toISOString(),content,content_type:'text'}}));input.value=''});
 document.querySelector('#export').addEventListener('click',async()=>{const messages=await allMessages();const data={format:'lan-pulse-export',version:1,exported_at:new Date().toISOString(),messages};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='lan-pulse-conversation.json';a.click();URL.revokeObjectURL(url)});
 document.querySelector('#import').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>25*1024*1024)throw new Error('Import file exceeds the 25 MB limit');const data=JSON.parse(await file.text());if(data.format!=='lan-pulse-export'||data.version!==1||!Array.isArray(data.messages))throw new Error('This is not a supported LAN Pulse export');const messages=data.messages;if(messages.length>10000)throw new Error('Import contains more than 10,000 messages');for(const m of messages){if(!m||typeof m.message_id!=='string'||typeof m.conversation_id!=='string'||typeof m.participant_id!=='string'||typeof m.device_id!=='string'||typeof m.content!=='string'||typeof m.sent_at!=='string')throw new Error('Import contains an invalid message');await saveMessage(m)}await showAllLocal();if(ws.readyState===WebSocket.OPEN)sendHistoryBatches(messages);notice.textContent='Imported '+messages.length+' messages. Original authors and device IDs were preserved.';notice.style.display='block'}catch(error){notice.textContent='Import failed: '+error.message;notice.style.display='block'}finally{e.target.value=''}});
 
