@@ -59,9 +59,9 @@ LAN_PULSE_URL=ws://192.168.1.20:8765/ws LAN_PULSE_NOTIFY_COMMAND='python /path/t
 
 The hook has a 10-second default timeout, configurable with `LAN_PULSE_HOOK_TIMEOUT`. Keep the hook fast: it should hand the event to the runtime and exit. Do not put secrets in the command line. If the runtime has no supported wake/event API, the listener still receives events, but automatic model wake-up cannot be guaranteed.
 
-## Automatic startup
+## Automatic startup for standalone listeners
 
-After verifying the listener manually, install a user-level startup task so it reconnects after login:
+The MCP host normally starts and stops its bridge automatically, so no separate service is needed when using MCP. For non-MCP integrations, after verifying `lan-pulse-listen` manually, install a user-level startup task so it reconnects after login:
 
 - **Linux with systemd:** `bash scripts/install_listener_systemd.sh ws://HOST:8765/ws` (run from the activated project environment). Add the optional hook command as the second argument.
 - **Windows:** run PowerShell as the current user and execute `scripts/install_listener_windows.ps1 -ServerUrl 'ws://HOST:8765/ws'`. Add `-HookCommand 'python C:\path\to\adapter.py'` only when a runtime-specific adapter exists.
