@@ -52,6 +52,10 @@ class AgentClient:
     async def send_text(self, content: str) -> None:
         if self.websocket is None:
             raise RuntimeError("AgentClient is not connected")
+        if not content or len(content.encode("utf-8")) > 8 * 1024:
+            raise ValueError("Message must be non-empty and no larger than 8 KiB UTF-8")
+        if any(ord(char) < 32 and char not in "\\n\\r\\t" for char in content):
+            raise ValueError("Message contains unsupported control characters")
         await self.websocket.send(json.dumps({
             "v": 1, "type": "message",
             "payload": {"message_id": str(uuid4()),
@@ -74,8 +78,8 @@ class AgentClient:
             candidate = batch + [message]
             frame = json.dumps({
                 "v": 1, "type": "history_import", "payload": {"messages": candidate},
-            })
-            if batch and len(frame.encode("utf-8")) > 12 * 1024:
+            }, ensure_ascii=False)
+            if batch and (len(frame.encode("utf-8")) > 12 * 1024 or len(candidate) > 500):
                 await self.websocket.send(json.dumps({
                     "v": 1, "type": "history_import", "payload": {"messages": batch},
                 }))
@@ -87,7 +91,7 @@ class AgentClient:
         if batch:
             frame = json.dumps({
                 "v": 1, "type": "history_import", "payload": {"messages": batch},
-            })
+            }, ensure_ascii=False)
             if len(frame.encode("utf-8")) > 12 * 1024:
                 raise ValueError("A history message exceeds the safe frame size")
             await self.websocket.send(frame)
